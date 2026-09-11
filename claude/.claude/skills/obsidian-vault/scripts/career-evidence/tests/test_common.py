@@ -34,8 +34,8 @@ class CommonTests(unittest.TestCase):
             previous = os.environ.get("OBSIDIAN_VAULT_PATH")
             os.environ["OBSIDIAN_VAULT_PATH"] = str(env_path)
             try:
-                self.assertEqual(common.resolve_vault_path(str(explicit)), explicit)
-                self.assertEqual(common.resolve_vault_path(None), env_path)
+                self.assertEqual(common.resolve_vault_path(str(explicit)), explicit.resolve())
+                self.assertEqual(common.resolve_vault_path(None), env_path.resolve())
             finally:
                 if previous is None:
                     os.environ.pop("OBSIDIAN_VAULT_PATH", None)

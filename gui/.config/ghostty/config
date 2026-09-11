@@ -1,13 +1,14 @@
 click-repeat-interval = 500
 auto-update-channel = tip
 shell-integration-features = no-cursor
-command = /bin/zsh
 
 # fonts
 font-family = "MesloLGS Nerd Font Mono"
 font-size = 14
 cursor-style = block
 cursor-style-blink = false
+
+shell-integration-features = ssh-env,ssh-terminfo
 
 # decor
 theme = "Twilight"

@@ -3,6 +3,7 @@
   "cleanupPeriodDays": 365,
   "env": {},
   "includeCoAuthoredBy": false,
+  "model": "opus",
   "hooks": {
     "PreToolUse": [
       {
@@ -70,10 +71,38 @@
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
   "editorMode": "vim",
+  "agentPushNotifEnabled": true,
   "allowedTools": [
     "Read(~/.claude/skills/**)",
     "Read(~/.claude/commands/**)",
     "Bash(bash ~/.claude/skills/**/scripts/*)"
   ],
-  "agentPushNotifEnabled": true
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: not queryable via gh in this session — assume private per shipped default (no evidence of public visibility found); remote is github.com:Joe-Degs/dit",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured",
+      "**Default / protected branches**: default branch is master; protected-branch status not queryable via gh in this session",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine with open internet",
+      "**Source control**: repos /Users/hubteluser/dev/ and its remote origin (github.com:Joe-Degs/)",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development and learning of mathematics. I am trying to be a systems engineer/distributed systems guy and this claude account is whawt i use to learn. i have skills and everything for doing this effectively (personal/hobby project — TFTP server implementation for learning network protocols and other projects aroudn, mostly writing golang, zig, a little bit of c where appropriate etc)",
+      "**Trusted repo**: the repos at /Users/hubteluser/dev/ and its remote origin (github.com:Joe-Degs/); visibility assumed private per shipped default",
+      "**Org-specific CLIs**: None configured"
+    ]
+  }
 }
