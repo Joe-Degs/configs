@@ -64,9 +64,7 @@
     "commit-commands@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
     "explanatory-output-style@claude-plugins-official": true,
-    "code-review@claude-plugins-official": true,
-    "superpowers@claude-plugins-official": true,
-    "greptile@claude-plugins-official": true
+    "code-review@claude-plugins-official": true
   },
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",

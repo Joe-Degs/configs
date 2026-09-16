@@ -6,7 +6,7 @@ family = "Iosevka"
 style = "Extended"
 
 [window]
-opacity = 0.8
+opacity = 0.9
 
 [window.padding]
 x = 15
@@ -25,7 +25,7 @@ black   = "#141414"
 red     = "#C06C43"
 green   = "#AFB979"
 yellow  = "#C2A86C"
-blue    = "#444649"
+blue    = "#9DA0A3"
 magenta = "#B4BE7B"
 cyan    = "#778284"
 white   = "#FEFFD3"
@@ -35,7 +35,7 @@ black   = "#303030"
 red     = "#D27B52"
 green   = "#BFC888"
 yellow  = "#D1B77B"
-blue    = "#555759"
+blue    = "#BFC2C5"
 magenta = "#C3CD8A"
 cyan    = "#889193"
 white   = "#FEFFD3"
