@@ -66,13 +66,15 @@ for path in sorted(glob.glob(os.path.join(store, "*.jsonl")), key=os.path.getmti
         "last": " ".join((last or "").split())[:120],
     })
 
+total = len(rows)
 if limit:
     rows = rows[:limit]
 
 if as_json:
-    print(json.dumps({"dir": os.environ["DIR"], "sessions": rows}, indent=2))
+    print(json.dumps({"dir": os.environ["DIR"], "total": total, "sessions": rows}, indent=2))
 else:
-    print(f"{os.environ['DIR']}  ({len(rows)} conversations)\n")
+    shown = f", showing {len(rows)}" if len(rows) < total else ""
+    print(f"{os.environ['DIR']}  ({total} conversations{shown})\n")
     for r in rows:
         print(f"{r['id'][:8]}  {r['modified']}  {r['kb']:>6}KB  {r['messages']:>4} msgs")
         print(f"          first: {r['first']}")
