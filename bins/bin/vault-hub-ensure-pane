@@ -10,6 +10,11 @@
 #
 # Scoped to the vault workspace on purpose. Other workspaces belong to the user and herdr
 # restores them with their own session ids.
+#
+# This is also where the unattended conversation policy lives. vault-claude passes its
+# arguments straight to claude and takes no view; at boot there is nobody to ask, so the
+# default is decided here: resume the newest conversation if the vault has any, otherwise
+# start a fresh one.
 
 set -euo pipefail
 
@@ -51,6 +56,11 @@ workspace_pane_ids() {
     | jq -r --arg w "$1" '.result.panes[] | select(.workspace_id==$w) | .pane_id'
 }
 
+vault_has_history() {
+  local store="$HOME/.claude/projects/${VAULT//\//-}"
+  [[ -d "$store" ]] && compgen -G "$store/*.jsonl" >/dev/null
+}
+
 pane_runs_claude() {
   "$HERDR" pane process-info --pane "$1" \
     | jq -e '[.result.process_info.foreground_processes[]?.cmdline]
@@ -76,5 +86,10 @@ else
   [[ -n "$target" ]] || die "workspace $ws has no panes"
 fi
 
-"$HERDR" pane run "$target" "$WRAPPER"
-echo "vault-hub-ensure-pane: started $WRAPPER in $target"
+if vault_has_history; then
+  "$HERDR" pane run "$target" "$WRAPPER" --continue
+  echo "vault-hub-ensure-pane: resumed the newest vault conversation in $target"
+else
+  "$HERDR" pane run "$target" "$WRAPPER"
+  echo "vault-hub-ensure-pane: started a fresh vault conversation in $target"
+fi

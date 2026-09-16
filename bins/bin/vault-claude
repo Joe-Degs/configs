@@ -1,49 +1,34 @@
 #!/bin/bash
-# Usage: vault-claude [--fresh]
+# Usage: vault-claude [claude args...]
 #
-# Starts the Obsidian vault hub Claude session.
-#   default   resume the most recent conversation in the vault
-#   --fresh   start a clean conversation (used by vault-reset)
+# Starts Claude in the vault with the hub's setup: environment sourced, read-only sync
+# status printed, cwd set. Every argument is passed straight through to claude.
 #
-# Remote Control is always on so the Claude mobile app and claude.ai/code can drive this
-# same session. The flag lives here rather than in remoteControlAtStartup because
-# ~/.claude/settings.json is stowed and shared with the MacBook.
+# It takes no view on which conversation to open. Pass --resume <id>, --continue, or
+# nothing for a fresh one. That choice is policy: the vault-hub skill makes it when a
+# human is present, vault-hub-ensure-pane makes it at boot when nobody is.
+#
+# Remote Control needs no flag here; remoteControlAtStartup is set in
+# ~/.claude/settings.json and applies to every interactive session.
 
 set -euo pipefail
 
 ENV_FILE="$HOME/.config/vault-hub.env"
 SYNC="$HOME/.claude/skills/obsidian-vault/scripts/sync-repo.sh"
 
+die() { echo "vault-claude: $*" >&2; exit 1; }
+
 # shellcheck source=/dev/null
 [[ -f "$ENV_FILE" ]] && source "$ENV_FILE"
 VAULT="${OBSIDIAN_VAULT_PATH:-$HOME/dev/Obsidian}"
 
-if [[ ! -d "$VAULT" ]]; then
-  echo "vault-claude: vault not found at $VAULT" >&2
-  exit 1
-fi
-
-if ! command -v claude >/dev/null; then
-  echo "vault-claude: claude not installed. Run bootstrap-vault-hub.sh" >&2
-  exit 1
-fi
+[[ -d "$VAULT" ]] || die "vault not found at $VAULT"
+command -v claude >/dev/null || die "claude not installed, run bootstrap-vault-hub.sh"
 
 # Read-only. Sync is manual by design; this only surfaces drift so you can decide.
-[[ -x "$SYNC" ]] && "$SYNC" "$VAULT" status || true
+if [[ -x "$SYNC" ]]; then
+  "$SYNC" "$VAULT" status || true
+fi
 
 cd "$VAULT"
-
-if [[ "${1:-}" == "--fresh" ]]; then
-  exec claude --remote-control
-fi
-
-# `claude --continue` exits with "No conversation found to continue" rather than starting
-# a new one, so only pass it when this directory actually has history. Claude keys
-# conversations by cwd with slashes turned into dashes.
-project_state="$HOME/.claude/projects/${VAULT//\//-}"
-
-if [[ -d "$project_state" ]] && compgen -G "$project_state/*.jsonl" >/dev/null; then
-  exec claude --remote-control --continue
-fi
-
-exec claude --remote-control
+exec claude "$@"

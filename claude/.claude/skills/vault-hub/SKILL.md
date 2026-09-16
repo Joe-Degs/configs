@@ -60,25 +60,46 @@ titles alone; the first and last message are the reliable signal.
 
 ## Starting a session
 
-Always prefer an explicit id:
+The commands are mechanism and take no view on which conversation to open. Deciding that
+is this skill's job, so always pass the choice explicitly.
 
 ```bash
-herdr pane run <pane> claude --resume <full-session-id>
+herdr pane run <pane> vault-claude --resume <full-session-id>   # vault workspace
+herdr pane run <pane> claude --resume <full-session-id>         # anywhere else
 ```
 
-Use `--continue` only when the directory has exactly one conversation that matters.
-`--continue` means "newest in this directory", which any new session silently repoints.
-That is how a session appears to vanish.
+`vault-claude [claude args...]` sources the environment, prints read-only sync status,
+cds to the vault, then passes every argument straight to claude. With no arguments it
+starts a fresh conversation.
+
+Prefer `--resume <id>` over `--continue`. `--continue` means "newest conversation in this
+directory", a mutable property that any new session silently repoints. That is how a
+session appears to vanish. Use it only when the directory has exactly one conversation
+that matters, or when there is nobody to ask.
+
+Before starting, check `agent_session.value` across panes. Never start a second Claude on
+a conversation another pane already has open; two processes on one conversation risks
+corrupting it.
 
 Other entry points:
 
-- `vault-claude` for the vault workspace: prints sync status, then resumes
 - `claude-topic <label> [dir]` for a thread that deserves its own workspace
-- `vault-hub-ensure-pane` to guarantee the vault workspace has Claude, safe to rerun
+- `vault-hub-ensure-pane` guarantees the vault workspace has Claude, safe to rerun. It
+  carries the unattended default (resume newest if history exists, else fresh) because
+  at boot there is nobody to ask.
 
-Do not start a second Claude on a conversation another pane already has open. Check
-`agent_session.value` across panes first; two processes on one conversation is a
-corruption risk.
+## Restarting a session
+
+There is no reset command. Stop, then start with the arguments you want:
+
+```bash
+herdr pane send-text <pane> "/exit" && herdr pane send-keys <pane> Enter
+herdr pane run <pane> vault-claude            # fresh
+herdr pane run <pane> vault-claude --resume <id>
+```
+
+A session that has grown past roughly 100k tokens is worth restarting fresh; Claude will
+otherwise warn at startup that resuming costs a large share of the usage limits.
 
 ## Stopping a session
 
