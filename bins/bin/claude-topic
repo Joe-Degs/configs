@@ -1,0 +1,154 @@
+#!/bin/bash
+# Usage: claude-topic <label> [dir] [--prompt-file <path>]
+#
+# Spawns a Claude session in its own herdr workspace, for a thread that has outgrown
+# the session it started in and is going to run over several days.
+#
+# Remote Control is always on, same as vault-claude, so the Claude app and
+# claude.ai/code reach this session too. The label is how you find it again.
+#
+# --prompt-file seeds the opening message. The file is a courier for context handed
+# over from another session, not something meant to live in the vault.
+
+set -euo pipefail
+
+HERDR="$HOME/.local/bin/herdr"
+ENV_FILE="$HOME/.config/vault-hub.env"
+CLAUDE_JSON="$HOME/.claude.json"
+SERVER_TIMEOUT=30
+AGENT_TIMEOUT=90
+
+die() { echo "claude-topic: $*" >&2; exit 1; }
+usage() { echo "usage: claude-topic <label> [dir] [--prompt-file <path>]"; }
+
+# shellcheck source=/dev/null
+[[ -f "$ENV_FILE" ]] && source "$ENV_FILE"
+VAULT="${OBSIDIAN_VAULT_PATH:-$HOME/dev/Obsidian}"
+
+label=""
+dir=""
+prompt_file=""
+
+while (( $# )); do
+  case "$1" in
+    --prompt-file)
+      (( $# >= 2 )) || die "--prompt-file needs a path"
+      prompt_file="$2"
+      shift 2
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    -*)
+      die "unknown option $1"
+      ;;
+    *)
+      if [[ -z "$label" ]]; then
+        label="$1"
+      elif [[ -z "$dir" ]]; then
+        dir="$1"
+      else
+        die "unexpected argument $1"
+      fi
+      shift
+      ;;
+  esac
+done
+
+[[ -n "$label" ]] || { usage >&2; exit 1; }
+
+command -v jq >/dev/null || die "jq not found"
+[[ -x "$HERDR" ]] || die "herdr not found at $HERDR"
+
+dir="${dir:-$VAULT}"
+[[ -d "$dir" ]] || die "directory not found: $dir"
+dir="$(cd "$dir" && pwd)"
+
+prompt=""
+if [[ -n "$prompt_file" ]]; then
+  [[ -f "$prompt_file" ]] || die "prompt file not found: $prompt_file"
+  prompt="$(<"$prompt_file")"
+  [[ -n "$prompt" ]] || die "prompt file is empty: $prompt_file"
+fi
+
+wait_for_server() {
+  local waited=0
+  until "$HERDR" status 2>/dev/null | grep -q "status: running"; do
+    if (( waited >= SERVER_TIMEOUT )); then
+      die "herdr server did not come up within ${SERVER_TIMEOUT}s"
+    fi
+    waited=$(( waited + 1 ))
+    sleep 1
+  done
+}
+
+# herdr needs a few seconds to notice a new agent, and `agent wait` errors out with
+# agent_not_found rather than waiting for one to appear. Polling explain covers both the
+# not-yet-detected and not-yet-ready cases.
+wait_for_agent_idle() {
+  local pane="$1" waited=0 explained=""
+  while true; do
+    explained=$("$HERDR" agent explain "$pane" 2>/dev/null || true)
+    if grep -q "^agent: claude" <<<"$explained" && grep -q "^state: idle" <<<"$explained"; then
+      return 0
+    fi
+    (( waited >= AGENT_TIMEOUT )) && return 1
+    waited=$(( waited + 1 ))
+    sleep 1
+  done
+}
+
+# Claude asks for trust on any directory it has not seen, which blocks the agent before it
+# ever reaches idle, so the handoff times out and is lost. Spawning a topic session in a
+# directory is the trust decision, so record it up front.
+trust_dir() {
+  local d="$1" tmp
+  [[ -f "$CLAUDE_JSON" ]] || return 0
+  jq -e --arg d "$d" '.projects[$d].hasTrustDialogAccepted == true' "$CLAUDE_JSON" \
+    >/dev/null 2>&1 && return 0
+
+  [[ -f "$CLAUDE_JSON.claude-topic-backup" ]] \
+    || cp "$CLAUDE_JSON" "$CLAUDE_JSON.claude-topic-backup"
+
+  tmp=$(mktemp "$CLAUDE_JSON.XXXXXX")
+  if jq --arg d "$d" '.projects[$d].hasTrustDialogAccepted = true' "$CLAUDE_JSON" > "$tmp"; then
+    mv "$tmp" "$CLAUDE_JSON"
+  else
+    rm -f "$tmp"
+    die "could not mark $d trusted in $CLAUDE_JSON"
+  fi
+}
+
+wait_for_server
+trust_dir "$dir"
+
+existing=$("$HERDR" workspace list \
+  | jq -r --arg label "$label" \
+      '.result.workspaces[] | select(.label == $label) | .workspace_id')
+
+if [[ -n "$existing" ]]; then
+  echo "claude-topic: '$label' already exists as $existing, attach to that instead"
+  exit 0
+fi
+
+pane=$("$HERDR" workspace create --cwd "$dir" --label "$label" --no-focus \
+  | jq -r '.result.root_pane.pane_id')
+[[ -n "$pane" && "$pane" != "null" ]] || die "could not create workspace '$label'"
+
+cmd=(claude --remote-control)
+[[ "$dir" != "$VAULT" ]] && cmd+=(--add-dir "$VAULT")
+
+"$HERDR" pane run "$pane" "${cmd[@]}"
+
+# The prompt goes in through the agent API rather than claude's argv. `pane run` flattens
+# its command through a shell, which word-splits the text and drops everything past the
+# first line.
+if [[ -n "$prompt" ]]; then
+  wait_for_agent_idle "$pane" \
+    || die "'$label' started in $pane but was not ready within ${AGENT_TIMEOUT}s, prompt not sent"
+  "$HERDR" agent prompt "$pane" "$prompt" >/dev/null \
+    || die "'$label' started in $pane but the prompt was rejected"
+fi
+
+echo "claude-topic: started '$label' in $pane (cwd $dir)"

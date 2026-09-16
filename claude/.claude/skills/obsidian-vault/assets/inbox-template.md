@@ -2,6 +2,14 @@
 
 > Quick captures for this month. Process during weekly reviews.
 
+```button
+name ➕ Add Task
+type command
+action QuickAdd: Add Task
+width 8
+height 1.5
+```
+
 ---
 
 ##### Captured Tasks

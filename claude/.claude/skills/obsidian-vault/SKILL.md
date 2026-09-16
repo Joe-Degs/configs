@@ -35,6 +35,7 @@ Fast path examples:
 | "done with the oxide podcast" | `/done` | → /done #podcast oxide |
 | "sync my vault" / "push obsidian" | `/sync` | → /sync obsidian |
 | "sync configs" / "sync dotfiles" | `/sync` | → /sync configs |
+| "share my vector clocks note" / "publish that note as a gist" | `/gist` | → /gist vector clocks |
 | "help me plan kubernetes setup" | `/deepplan` | → /deepplan kubernetes setup |
 | "let's plan my trip to ireland" | `/deepplan` | → /deepplan ireland trip |
 | "what do I have on emulator" | `/pull-context` | → /pull-context emulator |
@@ -134,6 +135,7 @@ Available commands:
 - `bored.md` - combat drift with suggestions
 - `done.md` - mark list items complete
 - `sync.md` - sync vault or configs to GitHub
+- `gist.md` - publish a note as a GitHub gist
 - `deepplan.md` - deep planning with research
 - `pull-context.md` - pull vault context for a topic
 - `evidence-pack.md` - build a role-focused evidence packet
@@ -149,6 +151,7 @@ Commands use these scripts. Do not construct entry formats manually.
 - `{baseDir}/scripts/get-month-data.sh YYYY-MM` - extract month data
 - `{baseDir}/scripts/sync-repo.sh <path> [status|commit|pull|push]` - git sync with safety
 - `{baseDir}/scripts/lint-inbox.sh [YYYY-MM]` - audit inbox for format issues
+- `{baseDir}/scripts/note-to-gist.sh <note-path>` - strip vault-only syntax for publishing, writes to stdout
 - `{baseDir}/scripts/career-evidence/query.py` - query normalized evidence records
 - `{baseDir}/scripts/career-evidence/pack.py` - build ranked evidence packets
 - `{baseDir}/scripts/career-evidence/gaps.py` - report evidence gaps and weak spots

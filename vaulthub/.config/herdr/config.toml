@@ -1,3 +1,4 @@
+onboarding = false
 [session]
 # On. herdr restores each agent pane with its own `claude --resume <id>`, which is the
 # only thing that scales to several workspaces: Claude keys conversations by directory,
