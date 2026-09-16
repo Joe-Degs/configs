@@ -1,18 +1,22 @@
 #!/bin/bash
 # Usage: vault-hub-ensure-pane
 #
-# Ensures exactly one herdr pane is running the vault Claude session.
-# Idempotent: runs at boot via herdr-vault.service ExecStartPost, safe to run by hand.
+# Guarantees the vault workspace has a running Claude session. Idempotent: runs at boot
+# via herdr-vault.service ExecStartPost, safe to run by hand.
 #
-# herdr's own agent resume is off (see ~/.config/herdr/config.toml), so after a reboot
-# herdr restores saved panes as bare shells. Without the guard below, every boot would
-# add another pane.
+# herdr's own agent resume handles every other workspace, but only once a client attaches
+# and supplies terminal context. This runs with nobody attached, so the vault session, and
+# with it Remote Control from the phone, is up before anyone ssh's in.
+#
+# Scoped to the vault workspace on purpose. Other workspaces belong to the user and herdr
+# restores them with their own session ids.
 
 set -euo pipefail
 
 HERDR="$HOME/.local/bin/herdr"
 ENV_FILE="$HOME/.config/vault-hub.env"
 WRAPPER="vault-claude"
+LABEL="vault"
 SERVER_TIMEOUT=30
 
 die() { echo "vault-hub-ensure-pane: $*" >&2; exit 1; }
@@ -36,8 +40,15 @@ wait_for_server() {
   done
 }
 
-pane_ids() {
-  "$HERDR" pane list | jq -r '.result.panes[].pane_id'
+vault_workspace_id() {
+  "$HERDR" workspace list \
+    | jq -r --arg l "$LABEL" '.result.workspaces[] | select(.label==$l) | .workspace_id' \
+    | head -1
+}
+
+workspace_pane_ids() {
+  "$HERDR" pane list \
+    | jq -r --arg w "$1" '.result.panes[] | select(.workspace_id==$w) | .pane_id'
 }
 
 pane_runs_claude() {
@@ -48,19 +59,21 @@ pane_runs_claude() {
 
 wait_for_server
 
-for pane in $(pane_ids); do
-  if pane_runs_claude "$pane"; then
-    echo "vault-hub-ensure-pane: claude already running in $pane, nothing to do"
-    exit 0
-  fi
-done
+ws=$(vault_workspace_id)
 
-target=$(pane_ids | head -1)
-
-if [[ -z "$target" ]]; then
-  target=$("$HERDR" workspace create --cwd "$VAULT" --label vault --no-focus \
+if [[ -z "$ws" ]]; then
+  target=$("$HERDR" workspace create --cwd "$VAULT" --label "$LABEL" --no-focus \
     | jq -r '.result.root_pane.pane_id')
-  [[ -n "$target" && "$target" != "null" ]] || die "could not create the vault workspace"
+  [[ -n "$target" && "$target" != "null" ]] || die "could not create the $LABEL workspace"
+else
+  for pane in $(workspace_pane_ids "$ws"); do
+    if pane_runs_claude "$pane"; then
+      echo "vault-hub-ensure-pane: claude already running in $pane, nothing to do"
+      exit 0
+    fi
+  done
+  target=$(workspace_pane_ids "$ws" | head -1)
+  [[ -n "$target" ]] || die "workspace $ws has no panes"
 fi
 
 "$HERDR" pane run "$target" "$WRAPPER"

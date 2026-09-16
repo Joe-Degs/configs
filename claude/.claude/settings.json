@@ -104,5 +104,6 @@
       "**Trusted repo**: the repos at /Users/hubteluser/dev/ and its remote origin (github.com:Joe-Degs/); visibility assumed private per shipped default",
       "**Org-specific CLIs**: None configured"
     ]
-  }
+  },
+  "remoteControlAtStartup": true
 }

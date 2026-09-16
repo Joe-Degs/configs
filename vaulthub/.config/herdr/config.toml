@@ -1,5 +1,11 @@
 [session]
-# Deliberately off. herdr restores a Claude Code pane with a bare `claude --resume <id>`,
-# which drops --remote-control and kills mobile access on every reboot. vault-hub-ensure-pane
-# owns the pane lifecycle instead. Re-enabling this will silently break the Claude app.
-resume_agents_on_restore = false
+# On. herdr restores each agent pane with its own `claude --resume <id>`, which is the
+# only thing that scales to several workspaces: Claude keys conversations by directory,
+# so --continue cannot tell two workspaces sharing a cwd apart.
+#
+# It drops --remote-control, which is why this was off until 2026-09-16. The fix is
+# remoteControlAtStartup in ~/.claude/settings.json, which connects regardless of flags.
+#
+# Resume only fires once a client attaches. vault-hub-ensure-pane covers the vault
+# workspace at boot so the phone works before anyone ssh's in.
+resume_agents_on_restore = true
