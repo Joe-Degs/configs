@@ -1,0 +1,80 @@
+#!/bin/bash
+# Usage: claude-sessions [dir] [--json] [--limit N]
+#
+# Lists the Claude Code conversations recorded for a directory, newest first.
+# Defaults to the current directory.
+#
+# Claude keys conversations by cwd with slashes turned into dashes, so several
+# workspaces sharing one directory also share one conversation store. That is why
+# --continue is ambiguous there and --resume <id> is not.
+
+set -euo pipefail
+
+die() { echo "claude-sessions: $*" >&2; exit 1; }
+usage() { echo "usage: claude-sessions [dir] [--json] [--limit N]"; }
+
+dir=""
+as_json=0
+limit=0
+
+while (( $# )); do
+  case "$1" in
+    --json) as_json=1; shift ;;
+    --limit)
+      (( $# >= 2 )) || die "--limit needs a number"
+      limit="$2"; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    -*) die "unknown option $1" ;;
+    *)
+      [[ -z "$dir" ]] || die "unexpected argument $1"
+      dir="$1"; shift ;;
+  esac
+done
+
+dir="$(cd "${dir:-$PWD}" 2>/dev/null && pwd)" || die "no such directory"
+
+store="$HOME/.claude/projects/${dir//\//-}"
+[[ -d "$store" ]] || die "no conversations recorded for $dir"
+
+command -v python3 >/dev/null || die "python3 not found"
+
+STORE="$store" DIR="$dir" AS_JSON="$as_json" LIMIT="$limit" python3 <<'PY'
+import datetime, glob, json, os
+
+store, as_json, limit = os.environ["STORE"], os.environ["AS_JSON"] == "1", int(os.environ["LIMIT"])
+rows = []
+
+for path in sorted(glob.glob(os.path.join(store, "*.jsonl")), key=os.path.getmtime, reverse=True):
+    first = last = None
+    messages = 0
+    for line in open(path, errors="replace"):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        content = (entry.get("message") or {}).get("content")
+        if entry.get("type") == "user" and isinstance(content, str) and not content.startswith("<"):
+            messages += 1
+            first = first or content
+            last = content
+    rows.append({
+        "id": os.path.basename(path)[:-6],
+        "modified": datetime.datetime.fromtimestamp(os.path.getmtime(path)).isoformat(timespec="minutes"),
+        "kb": os.path.getsize(path) // 1024,
+        "messages": messages,
+        "first": " ".join((first or "").split())[:120],
+        "last": " ".join((last or "").split())[:120],
+    })
+
+if limit:
+    rows = rows[:limit]
+
+if as_json:
+    print(json.dumps({"dir": os.environ["DIR"], "sessions": rows}, indent=2))
+else:
+    print(f"{os.environ['DIR']}  ({len(rows)} conversations)\n")
+    for r in rows:
+        print(f"{r['id'][:8]}  {r['modified']}  {r['kb']:>6}KB  {r['messages']:>4} msgs")
+        print(f"          first: {r['first']}")
+        print(f"          last:  {r['last']}\n")
+PY
