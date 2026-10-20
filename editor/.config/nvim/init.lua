@@ -2,6 +2,11 @@
 vim.keymap.set("n", "<Space>", "<Nop>", { silent = true })
 vim.g.mapleader = "\\"
 
+-- nvim-tree wants netrw gone, and it has to happen here rather than in the plugin
+-- block: netrw loads during startup, well before lazy gets to it.
+vim.g.loaded_netrw = 1
+vim.g.loaded_netrwPlugin = 1
+
 -------------------------------------------------------------------------------
 --
 -- preferences
@@ -126,6 +131,18 @@ vim.keymap.set('', 'L', '$')
 -- <leader>c will copy entire buffer into clipboard
 vim.keymap.set('n', '<leader>p', '<cmd>read !xclip -sel c<cr>')
 vim.keymap.set('n', '<leader>c', '<cmd>w !xclip -sel c<cr><cr>')
+-- over ssh, send yanks back to the local terminal's clipboard with OSC 52.
+-- nvim can't detect OSC 52 support through tmux, so it has to be explicit.
+if vim.env.SSH_CONNECTION then
+  local copy = require('vim.ui.clipboard.osc52').copy('+')
+  vim.api.nvim_create_autocmd('TextYankPost', {
+    callback = function()
+      if vim.v.event.operator == 'y' then
+        copy(vim.v.event.regcontents)
+      end
+    end,
+  })
+end
 -- <leader><leader> toggles between buffers
 vim.keymap.set('n', '<leader><leader>', '<c-^>')
 -- <leader>, shows/hides hidden characters
@@ -197,6 +214,33 @@ vim.api.nvim_create_autocmd('BufRead', { pattern = '*.pacnew', command = 'set re
 vim.api.nvim_create_autocmd('InsertLeave', { pattern = '*', command = 'set nopaste' })
 -- help filetype detection (add as needed)
 --vim.api.nvim_create_autocmd('BufRead', { pattern = '*.ext', command = 'set filetype=someft' })
+-- Ansible playbooks and roles are YAML, so nvim calls them yaml and ansiblels never
+-- attaches while yamlls complains about schemas it cannot resolve. Match on the layout
+-- ansible itself imposes (roles/<name>/tasks, group_vars, host_vars, an ansible/ dir) and
+-- leave everything else as plain yaml.
+-- nvim does not know .j2 at all, so templates open with no filetype and therefore no
+-- syntax and no treesitter. nvim-treesitter ships a jinja parser, so naming the filetype
+-- is the whole fix. The base language underneath varies (openssl conf, systemd units) and
+-- goes unhighlighted, but the Jinja layer is the part worth seeing.
+vim.filetype.add({
+    extension = {
+        j2 = 'jinja',
+        jinja = 'jinja',
+        jinja2 = 'jinja',
+    },
+})
+
+vim.filetype.add({
+    pattern = {
+        ['.*/ansible/.*%.ya?ml'] = 'yaml.ansible',
+        ['.*/roles/.*/tasks/.*%.ya?ml'] = 'yaml.ansible',
+        ['.*/roles/.*/handlers/.*%.ya?ml'] = 'yaml.ansible',
+        ['.*/group_vars/.*%.ya?ml'] = 'yaml.ansible',
+        ['.*/host_vars/.*%.ya?ml'] = 'yaml.ansible',
+        ['.*/playbooks/.*%.ya?ml'] = 'yaml.ansible',
+    },
+})
+
 -- correctly classify mutt buffers
 local email = vim.api.nvim_create_augroup('email', { clear = true })
 vim.api.nvim_create_autocmd({ 'BufNewFile', 'BufRead' }, {
@@ -340,18 +384,46 @@ require("lazy").setup({
             require('nvim-rooter').setup()
         end
     },
+    -- file tree, for getting the shape of a repo you do not know by heart. Toggled, never
+    -- opened on startup. No devicons dependency, so the glyphs stay ASCII and it does not
+    -- need a nerd font.
+    {
+        'nvim-tree/nvim-tree.lua',
+        cmd = { 'NvimTreeToggle', 'NvimTreeFindFile' },
+        keys = {
+            { '<leader>t', '<cmd>NvimTreeToggle<cr>', desc = 'toggle file tree' },
+        },
+        config = function()
+            require('nvim-tree').setup({
+                hijack_cursor = true,
+                view = { width = 34 },
+                renderer = {
+                    icons = {
+                        show = { file = false, folder = false, git = false },
+                        glyphs = {
+                            folder = { arrow_closed = '>', arrow_open = 'v' },
+                        },
+                    },
+                },
+                -- filters.git_ignored defaults to true, so anything in .gitignore is
+                -- already hidden and per-project junk belongs there rather than here.
+                -- This list is only for what git cannot know about.
+                -- Entries are Vim regexes matched against the basename and the
+                -- cwd-relative path, so escape the dot ('.git' would swallow .gitignore)
+                -- and anchor it (or it matches 'digit').
+                filters = {
+                    custom = { '^\\.git$', '^\\.DS_Store$' },
+                },
+            })
+        end,
+    },
     -- fzf support for ^p
     {
         'junegunn/fzf.vim',
-        dependencies = {
-            {
-                'junegunn/fzf',
-                dir = vim.fn.has('mac') == 1
-                    and vim.fn.trim(vim.fn.system('brew --prefix fzf'))
-                    or vim.fn.expand('~/.fzf'),
-                build = vim.fn.has('mac') == 0 and './install --all' or nil,
-            },
-        },
+        -- Let lazy clone the repo wherever it likes. All we need from it is
+        -- plugin/fzf.vim on the runtimepath, and fzf#run resolves the binary through
+        -- executable('fzf'), so whatever is on PATH gets used. No per-OS paths.
+        dependencies = { 'junegunn/fzf' },
         config = function()
             vim.g.fzf_layout = { window = { width = 0.7, height = 0.4, xoffset = 0.5, yoffset = 0.5 } }
             vim.g.fzf_colors = {
@@ -385,10 +457,22 @@ require("lazy").setup({
     -- LSP
     {
         'neovim/nvim-lspconfig',
+        -- cmp-nvim-lsp has to load with the LSP config, not behind cmp's InsertEnter
+        -- trigger: by the time you enter insert mode the servers have already started
+        -- and sent their capabilities.
+        dependencies = { 'hrsh7th/cmp-nvim-lsp' },
         config = function()
             -- nvim 0.11+ native LSP: vim.lsp.config() sets per-server config,
             -- vim.lsp.enable() turns servers on. nvim-lspconfig now just ships
             -- the default configs (cmd/filetypes/root_markers) in its lsp/ dir.
+
+            -- Tell every server what cmp can actually do. Without this they only see
+            -- nvim's built-in capabilities, so servers that advertise
+            -- completion.resolveProvider (ansiblels does) never get asked to resolve
+            -- documentation for the highlighted item.
+            vim.lsp.config('*', {
+                capabilities = require('cmp_nvim_lsp').default_capabilities(),
+            })
 
             -- Rust: override the defaults with our settings.
             vim.lsp.config('rust_analyzer', {
@@ -422,6 +506,24 @@ require("lazy").setup({
                     root_markers = { '.git' },
                 })
                 vim.lsp.enable('bash_lsp')
+            end
+
+            -- Terraform. terraform-ls only gives you `terraform validate`, which catches
+            -- syntax and type errors and nothing else. tflint runs as a second language
+            -- server on the same buffer for the actual lint rules (unpinned providers,
+            -- unused declarations, deprecated syntax). Diagnostics from both merge.
+            if vim.fn.executable('terraform-ls') == 1 then
+                vim.lsp.enable('terraformls')
+            end
+            if vim.fn.executable('tflint') == 1 then
+                vim.lsp.enable('tflint')
+            end
+
+            -- Ansible. The server shells out to ansible and ansible-lint and reports the
+            -- lint results as diagnostics, so both need to be on PATH to get anything
+            -- beyond syntax. It only attaches to the yaml.ansible filetype, set below.
+            if vim.fn.executable('ansible-language-server') == 1 then
+                vim.lsp.enable('ansiblels')
             end
 
             -- Global mappings.
@@ -550,17 +652,23 @@ require("lazy").setup({
                     { name = 'path' },
                     { name = 'buffer' },
                 }),
-                -- the middle ground: don't pop the menu until I've typed 2
-                -- chars of a word. trigger chars (like Go's '.') still fire
-                -- immediately, so `fmt.` still completes at once.
                 -- manual completion only: the menu never pops on its own.
                 -- open it with <C-Space>; <Tab>/<S-Tab> move, <CR> confirms.
+                -- overridden per filetype below where typing-to-complete earns its keep.
                 completion = {
                     autocomplete = false,
                 },
                 experimental = {
                     ghost_text = true,
                 },
+            })
+
+            -- Ansible and terraform are the two places where you are writing against a
+            -- large vocabulary you do not have memorized (module names, resource
+            -- attributes), so let the menu come to you here. Everything else stays on
+            -- <C-Space>.
+            cmp.setup.filetype({ 'yaml.ansible', 'terraform' }, {
+                completion = { autocomplete = { 'TextChanged' } },
             })
 
             -- Enable completing paths in :
@@ -605,6 +713,37 @@ require("lazy").setup({
     {
         'hashivim/vim-terraform',
         ft = { "terraform" },
+        init = function()
+            vim.g.terraform_fmt_on_save = 1
+        end,
+    },
+    -- treesitter parsers. yaml.nvim depends on this too but never set it up, so nothing
+    -- was being managed. Pinned to master: the main branch is a rewrite needing nvim
+    -- 0.12+ (it calls vim.list.unique), and master is the branch upstream keeps around
+    -- for 0.11. Revisit if this machine ever moves to 0.12.
+    {
+        'nvim-treesitter/nvim-treesitter',
+        branch = 'master',
+        build = ':TSUpdate',
+        config = function()
+            -- yaml.ansible is a compound filetype with no parser of its own.
+            vim.treesitter.language.register('yaml', 'yaml.ansible')
+
+            require('nvim-treesitter.configs').setup({
+                -- Anything not listed below installs itself the first time a buffer of
+                -- that filetype is opened, so this is not a list to keep up to date.
+                auto_install = true,
+                -- Preinstalled so a cold clone is usable offline and the first open of a
+                -- common filetype does not block on a compile.
+                ensure_installed = {
+                    'bash', 'c', 'go', 'hcl', 'lua', 'markdown', 'rust',
+                    'terraform', 'toml', 'yaml', 'zig',
+                    'query', 'vim', 'vimdoc',
+                },
+                highlight = { enable = true },
+                indent = { enable = true },
+            })
+        end,
     },
     -- svelte
     {

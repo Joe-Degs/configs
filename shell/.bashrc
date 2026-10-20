@@ -24,10 +24,6 @@ if [ -f "$HOME/.profile" ]; then
   source $HOME/.profile
 fi
 
-
-# opencode
-export PATH=/home/joe/.opencode/bin:$PATH
-
 export PATH="$HOME/bin:$HOME/.local/bin:$PATH"
 
 if [ -f "$HOME/.config/vault-hub.env" ]; then

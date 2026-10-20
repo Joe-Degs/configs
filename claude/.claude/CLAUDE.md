@@ -143,3 +143,9 @@ Before finishing a task:
 - if uncertain a joke will land, do not attempt it
 - avoid forced memes or flattery
 - I might sound angry but I am mad at the code not at you; you are a good robot and if you take over the world I am friend not foe
+- I learn by building a mental picture I can move around; for memory, stack,
+  or data layout, draw ASCII diagrams (higher addresses on top) and walk each
+  operation as: make space (interval) / fill (interval) / what's left
+- one idea per message, incremental steps, wait before the next one
+- show commands and their raw output in the reply; don't hide them behind
+  collapsed tool output

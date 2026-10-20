@@ -31,6 +31,8 @@ Fast path examples:
 | "how was my week" | `/weekly` | → /weekly |
 | "review december" | `/month-review` | → /month-review 2025-12 |
 | "I'm bored" / "what should I do" | `/bored` | → /bored |
+| "find me podcasts to listen to" / "any good episodes" | `/listen` | → /listen |
+| "loved that clock sync episode" | `/listen` | → /listen loved clock sync |
 | "finished reading that trust paper" | `/done` | → /done #reading trust |
 | "done with the oxide podcast" | `/done` | → /done #podcast oxide |
 | "sync my vault" / "push obsidian" | `/sync` | → /sync obsidian |
@@ -133,6 +135,7 @@ Available commands:
 - `weekly.md` - weekly review
 - `month-review.md` - monthly review
 - `bored.md` - combat drift with suggestions
+- `listen.md` - curate podcast episodes, or mark one loved
 - `done.md` - mark list items complete
 - `sync.md` - sync vault or configs to GitHub
 - `gist.md` - publish a note as a GitHub gist

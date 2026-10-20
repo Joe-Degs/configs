@@ -167,6 +167,23 @@ Examples:
 
 Use `/done #tag [search term]` to mark items complete. The `/bored` command filters out items with `[done::]` when suggesting content.
 
+### Marking podcast episodes loved
+
+`[done::]` records that something was consumed and says nothing about whether it was any good. For podcasts that distinction matters, because loved episodes are the signal `/listen` curates against. Add `[loved:: YYYY-MM-DD]` alongside `[done::]`:
+
+```
+- [added:: YYYY-MM-DD] [done:: YYYY-MM-DD] [loved:: YYYY-MM-DD] #podcast content - description
+```
+
+Example:
+```
+- [added:: 2026-10-04] [done:: 2026-10-11] [loved:: 2026-10-11] #podcast Clock Synchronization with Chris Perl, Signals and Threads - the physical-clock half of the logical clocks work
+```
+
+Loving something implies having listened to it, so `/listen loved` sets both fields. Shows are deliberately not tracked: the user follows those in Spotify, and a show worth more episodes is inferred from several loved entries sharing it.
+
+Use `/listen loved [search term]` to set the marker.
+
 ### Project tracking
 
 Use `#project` tag to track active projects with checkpoints:
