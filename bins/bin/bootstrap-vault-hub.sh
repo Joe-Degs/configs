@@ -27,11 +27,11 @@ case "$(uname -s)" in
   *) die "this bootstraps the Linux hub only, not $(uname -s)" ;;
 esac
 
-# npm's prefix here is ~/.local, and this script moves ~/.bashrc aside while stowing,
-# so it cannot rely on the shell config for PATH.
+# The native installer puts claude in ~/.local/bin, and this script moves ~/.bashrc
+# aside while stowing, so it cannot rely on the shell config for PATH.
 export PATH="$HOME/bin:$HOME/.local/bin:$PATH"
 
-for cmd in git curl stow jq npm loginctl systemctl; do
+for cmd in git curl stow jq loginctl systemctl; do
   command -v "$cmd" >/dev/null || die "missing dependency: $cmd"
 done
 
@@ -53,10 +53,13 @@ git config --global user.name "$GIT_NAME"
 git config --global user.email "$GIT_EMAIL"
 
 info "installing claude code"
+# The native build, not npm. An npm install here left a second copy owning
+# ~/.local/bin/claude, which is the symlink the native installer manages, and auto-update
+# failed with install_failed until the npm copy was removed. Native self-updates.
 if command -v claude >/dev/null; then
   echo "    already installed: $(claude --version 2>/dev/null || echo unknown)"
 else
-  npm install -g @anthropic-ai/claude-code
+  curl -fsSL https://claude.ai/install.sh | bash
 fi
 
 info "installing herdr"
