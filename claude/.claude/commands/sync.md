@@ -2,7 +2,7 @@
 description: Sync vault or configs to GitHub. Usage: /sync <obsidian|configs>
 ---
 
-Sync a git repository with GitHub, with safety checks and confirmation.
+Sync a git repository with GitHub. The script guards against data loss, so the vault syncs without a confirmation step. The configs repo is public, so it still waits for a yes.
 
 ## Usage
 
@@ -22,40 +22,45 @@ Sync a git repository with GitHub, with safety checks and confirmation.
 
 ### Step 1: Show status
 
-Run status mode first to show what would be synced:
-
 ```bash
 bash ~/.claude/skills/obsidian-vault/scripts/sync-repo.sh "$REPO_PATH" status
 ```
 
-Present the output to user showing:
-- local changes (if any)
-- remote changes (if any)
+Present local changes, remote changes, and the last sync result.
 
-### Step 2: Ask for confirmation
+### Step 2: Confirm (configs only)
 
-If there are local changes to commit, ask user:
-- "Proceed with sync?"
-- Allow user to abort
-
-If there are remote changes that might conflict, warn user.
+- vault: skip this step
+- configs: the repo is public. Read the diff for personal details (names, employers, clients, hostnames, account or record IDs, emails) and report any you find. Ask "Proceed with sync?" and wait for a yes
 
 ### Step 3: Execute sync
-
-Only after user confirms:
 
 ```bash
 bash ~/.claude/skills/obsidian-vault/scripts/sync-repo.sh "$REPO_PATH"
 ```
 
-### Step 4: Handle conflicts
+Automated callers (scheduled tasks, hooks, skills syncing after a write) set `SYNC_QUIET_MINUTES=2` so they never sync a file someone is still typing in.
 
-If rebase conflict occurs:
-- Script aborts rebase and reports conflicted files
-- Present the conflict to user
-- Discuss options together (keep ours, keep theirs, manual merge, abort)
-- Execute the agreed resolution strategy
-- User and Claude collaborate to resolve
+### Step 4: Act on the exit code
+
+| code | meaning | what to do |
+|------|---------|------------|
+| 0 | synced or nothing to do | report the confirmation below |
+| 2 | conflict, or a git operation already in progress; files and remote untouched, local edits committed | report the files, then follow step 5 |
+| 3 | another sync on this machine holds the lock | say it was skipped; the next run picks it up |
+| 4 | a changed file was edited within the quiet period | say it was skipped; the next run picks it up |
+| 5 | too many deletions; nothing was committed | list the deleted files and ask whether they were meant to go |
+| 6 | push still rejected after retries; local commits intact | report it; the next run retries |
+| other | unexpected git failure | show the output and stop |
+
+Codes 3, 4 and 6 are routine for automated callers and need no follow-up from the user.
+
+### Step 5: Handle conflicts
+
+- never resolve a conflict without the user, even on an automated run
+- show both versions of each conflicting file before discussing options; picking one side discards the other
+- discuss options together (keep ours, keep theirs, manual merge)
+- local commits stay intact; when a rebase was attempted, the output names a `refs/sync-backup/...` ref holding the pre-rebase state
 
 ## Confirm
 
