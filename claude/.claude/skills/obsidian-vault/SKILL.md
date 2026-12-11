@@ -119,6 +119,15 @@ Use these shortcuts before searching when the user names a common project. They 
 
 When a user asks for a project folder by name, use the alias map first. If the name is not listed, check `Areas/Projects/` before doing a wider vault search.
 
+## Syncing
+
+Nothing syncs the vault on its own, so remind the user.
+
+- before reasoning about vault contents, run `sync-repo.sh "$OBSIDIAN_VAULT_PATH" status`; if the remote is ahead, suggest a sync first
+- during longer work, after a batch of vault writes, remind the user in one line that there are unsynced changes
+- when the work wraps up and the vault has changes, ask whether to sync
+- when the user says yes, run `/sync obsidian` from the session and report the result in one line (synced, skipped, or conflict)
+
 ## Command locations
 
 Commands are in the environment command directory. For this profile, that is `~/.config/opencode-profiles/golly/opencode/commands/`.

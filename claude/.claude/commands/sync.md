@@ -39,21 +39,17 @@ Present local changes, remote changes, and the last sync result.
 bash ~/.claude/skills/obsidian-vault/scripts/sync-repo.sh "$REPO_PATH"
 ```
 
-Automated callers (scheduled tasks, hooks, skills syncing after a write) set `SYNC_QUIET_MINUTES=2` so they never sync a file someone is still typing in.
-
 ### Step 4: Act on the exit code
 
 | code | meaning | what to do |
 |------|---------|------------|
 | 0 | synced or nothing to do | report the confirmation below |
 | 2 | conflict, or a git operation already in progress; files and remote untouched, local edits committed | report the files, then follow step 5 |
-| 3 | another sync on this machine holds the lock | say it was skipped; the next run picks it up |
-| 4 | a changed file was edited within the quiet period | say it was skipped; the next run picks it up |
+| 3 | another sync on this machine holds the lock | say it was skipped and offer to retry |
+| 4 | a changed file was edited within `SYNC_QUIET_MINUTES` (only when that is set) | say it was skipped and offer to retry |
 | 5 | too many deletions; nothing was committed | list the deleted files and ask whether they were meant to go |
-| 6 | push still rejected after retries; local commits intact | report it; the next run retries |
+| 6 | push still rejected after retries; local commits intact | report it and offer to retry |
 | other | unexpected git failure | show the output and stop |
-
-Codes 3, 4 and 6 are routine for automated callers and need no follow-up from the user.
 
 ### Step 5: Handle conflicts
 

@@ -4,52 +4,6 @@
   "env": {},
   "includeCoAuthoredBy": false,
   "model": "opus",
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "TaskCreate",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/skills/obsidian-vault/scripts/hook-first-task.sh"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "TaskCreate",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/skills/obsidian-vault/scripts/hook-task-create.sh"
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/skills/obsidian-vault/scripts/hook-session-end.sh"
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/hooks/herdr-agent-state.sh session",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  },
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline.sh"
@@ -69,12 +23,8 @@
   "alwaysThinkingEnabled": true,
   "effortLevel": "high",
   "editorMode": "vim",
+  "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true,
-  "allowedTools": [
-    "Read(~/.claude/skills/**)",
-    "Read(~/.claude/commands/**)",
-    "Bash(bash ~/.claude/skills/**/scripts/*)"
-  ],
   "autoMode": {
     "environment": [
       "### Org-wide",
@@ -103,5 +53,41 @@
       "**Org-specific CLIs**: None configured"
     ]
   },
-  "remoteControlAtStartup": true
+  "allowedTools": [
+    "Read(~/.claude/skills/**)",
+    "Read(~/.claude/commands/**)",
+    "Bash(bash ~/.claude/skills/**/scripts/*)"
+  ],
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": 1000000
+    }
+  }
 }
