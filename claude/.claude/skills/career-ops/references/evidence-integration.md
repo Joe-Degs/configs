@@ -4,7 +4,7 @@
 
 ## shared script path
 
-- `~/.config/opencode-profiles/golly/opencode/skills/obsidian-vault/scripts/career-evidence/`
+- `~/.claude/skills/obsidian-vault/scripts/career-evidence/`
 
 ## primary scripts
 

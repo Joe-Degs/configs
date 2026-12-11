@@ -14,7 +14,7 @@ Build a ranked career evidence packet from the vault evidence system.
 
 - treat the input as a target role or keyword phrase
 - if input is omitted, infer the target role from conversation context or ask one short question
-- use `$OBSIDIAN_VAULT_PATH` when set, otherwise default to `/home/joe/Obsidian`
+- use `$OBSIDIAN_VAULT_PATH` when set, otherwise default to `~/dev/Obsidian`
 
 ## Process
 
@@ -23,10 +23,10 @@ Build a ranked career evidence packet from the vault evidence system.
 Run the shared evidence packet script:
 
 ```bash
-python3 ~/.config/opencode-profiles/golly/opencode/skills/obsidian-vault/scripts/career-evidence/pack.py --vault-path "$OBSIDIAN_VAULT_PATH" --role "$INPUT" --output-format json
+python3 ~/.claude/skills/obsidian-vault/scripts/career-evidence/pack.py --vault-path "$OBSIDIAN_VAULT_PATH" --role "$INPUT" --output-format json
 ```
 
-If `$OBSIDIAN_VAULT_PATH` is unset, use `/home/joe/Obsidian`.
+If `$OBSIDIAN_VAULT_PATH` is unset, use `~/dev/Obsidian`.
 
 ### Step 2: Present the result
 

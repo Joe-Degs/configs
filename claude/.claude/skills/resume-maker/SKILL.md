@@ -137,7 +137,7 @@ Score each section from 1-5 and explain:
 
 ### D. Upwork proposal writing
 
-Read `references/upwork-framework.md` first, then `references/upwork-proposals.md`.
+Read `references/upwork-framework.md` first, then `$OBSIDIAN_VAULT_PATH/Areas/Career/upwork-proposals.md`.
 
 Process:
 
@@ -209,5 +209,5 @@ Do not write anything unless the user chooses one.
 | `references/examples.md` | before/after examples and cover letter model |
 | `references/resume-structure.md` | full resume structure and ordering |
 | `references/upwork-framework.md` | writing any Upwork proposal |
-| `references/upwork-proposals.md` | proposal structure models and proof paragraph pool |
+| `$OBSIDIAN_VAULT_PATH/Areas/Career/upwork-proposals.md` | proposal structure models and proof paragraph pool |
 | `references/evidence-packet-usage.md` | how to consume packets and fallback query output |

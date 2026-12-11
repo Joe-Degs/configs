@@ -54,7 +54,7 @@ bash ~/.claude/skills/obsidian-vault/scripts/note-to-gist.sh "<note-path>" \
 Report the gist URL from the command output and whether it is secret or public. Example:
 
 ```
-Published (secret): https://gist.github.com/Joe-Degs/abc123
+Published (secret): https://gist.github.com/<user>/abc123
 vector-clocks-and-protocols.md, 121 lines
 ```
 

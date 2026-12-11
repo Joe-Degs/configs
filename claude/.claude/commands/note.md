@@ -9,7 +9,7 @@ Capture a note to Obsidian Inbox using the obsidian-vault skill.
 - `/note #coding need to investigate memory leak`
 - `/note #work atlas-metrics: SLO framework draft sent for peer review`
 - `/note remember to call mom` (infer #personal)
-- `/note #work inbound-square: follow up on SLA review 2026-01-31`
+- `/note #work atlas-metrics: follow up on SLA review 2026-01-31`
 - `/note` (infer from context or ask)
 
 ## Parse input
@@ -20,7 +20,7 @@ Capture a note to Obsidian Inbox using the obsidian-vault skill.
 
 Infer tag from content if not explicit.
 
-If tag is `work` and a project or client name is known, prefix the content with `project: ` (example: `inbound-square: ...`).
+If tag is `work` and a project or client name is known, prefix the content with `project: ` (example: `atlas-metrics: ...`).
 
 ## Execute
 
@@ -31,7 +31,7 @@ bash ~/.claude/skills/obsidian-vault/scripts/add-entry.sh notes <tag> "<content>
 Example:
 ```bash
 bash ~/.claude/skills/obsidian-vault/scripts/add-entry.sh notes coding "need to investigate memory leak"
-bash ~/.claude/skills/obsidian-vault/scripts/add-entry.sh notes work "inbound-square: follow up on SLA review" 2026-01-31
+bash ~/.claude/skills/obsidian-vault/scripts/add-entry.sh notes work "atlas-metrics: follow up on SLA review" 2026-01-31
 ```
 
 The script constructs the formatted entry, validates the tag, and inserts it.

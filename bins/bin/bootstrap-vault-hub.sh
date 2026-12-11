@@ -11,12 +11,12 @@ set -euo pipefail
 
 DOTFILES="${DOTFILES_PATH:-$HOME/.dotfiles}"
 VAULT="${OBSIDIAN_VAULT_PATH:-$HOME/dev/Obsidian}"
-VAULT_REMOTE="git@github.com:Joe-Degs/Obsidian"
+VAULT_REMOTE="${VAULT_REMOTE:?set VAULT_REMOTE to the vault git remote}"
 HERDR_REPO="herdrdev/herdr"
 HERDR_BIN="$HOME/.local/bin/herdr"
 ENV_FILE="$HOME/.config/vault-hub.env"
-GIT_NAME="Joseph Attah"
-GIT_EMAIL="npedev8660@gmail.com"
+GIT_NAME="${GIT_NAME:?set GIT_NAME}"
+GIT_EMAIL="${GIT_EMAIL:?set GIT_EMAIL}"
 STOW_PACKAGES=(bins claude shell vaulthub)
 
 info() { echo "==> $*"; }
@@ -98,7 +98,7 @@ done < <(cd "$DOTFILES" && for pkg in "${STOW_PACKAGES[@]}"; do
          done)
 
 # stow refuses to touch anything it does not own: real files (~/.bashrc) and hand-made
-# absolute symlinks (~/.tmux.conf -> /home/joe/.dotfiles/...) both abort the whole run.
+# absolute symlinks (~/.tmux.conf -> $HOME/.dotfiles/...) both abort the whole run.
 # Back up rather than --adopt: --adopt would pull this machine's copy into the repo and
 # push it to every other machine.
 while IFS= read -r target; do

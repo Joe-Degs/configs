@@ -11,17 +11,17 @@ Inspect unresolved gaps in the career evidence system.
 ## Parse input
 
 - no required arguments
-- use `$OBSIDIAN_VAULT_PATH` when set, otherwise default to `/home/joe/Obsidian`
+- use `$OBSIDIAN_VAULT_PATH` when set, otherwise default to `~/dev/Obsidian`
 
 ## Process
 
 ### Step 1: Run the shared gaps script
 
 ```bash
-python3 ~/.config/opencode-profiles/golly/opencode/skills/obsidian-vault/scripts/career-evidence/gaps.py --vault-path "$OBSIDIAN_VAULT_PATH" --output-format json
+python3 ~/.claude/skills/obsidian-vault/scripts/career-evidence/gaps.py --vault-path "$OBSIDIAN_VAULT_PATH" --output-format json
 ```
 
-If `$OBSIDIAN_VAULT_PATH` is unset, use `/home/joe/Obsidian`.
+If `$OBSIDIAN_VAULT_PATH` is unset, use `~/dev/Obsidian`.
 
 ### Step 2: Present the result
 

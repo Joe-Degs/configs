@@ -1,7 +1,7 @@
 ---
 name: obsidian-vault
 description: |
-  Use when the user says "project folder for Hubtel ML Agents", "project notes for Hubtel ML Agents", "work plans for Hubtel ML Agents", "add project task for Hubtel ML Agents", "project folder for Golly Express", "project notes for Golly Express", "work plans for Golly Express", or "add project task for Golly Express". Also use for Obsidian, vault, inbox, current inbox, project folder, project notes, work plans, Golly Express, Hubtel ML Agents, Hubtel-ML-Agents, Spitfire, dit, nt-mips, Application Tracker, note to self, capture note, add task, todo, spent, workout, sync vault, pull context, evidence pack, or evidence gaps. Routes to Obsidian slash commands and vault paths; note captures use /note, project tasks use /project-task, and inbox writes go through scripts.
+  Use for Obsidian, vault, inbox, current inbox, project folder, project notes, work plans, add project task, note to self, capture note, add task, todo, spent, workout, sync vault, pull context, evidence pack, or evidence gaps. Routes to Obsidian slash commands and vault paths; note captures use /note, project tasks use /project-task, and inbox writes go through scripts. Project names resolve through the "Project shortcuts" section of the vault's AGENTS.md.
 ---
 
 # Obsidian vault
@@ -10,11 +10,10 @@ Routes natural language capture, search, and context requests to the right Obsid
 
 Fast path examples:
 
-- `project folder for Hubtel ML Agents` -> `Areas/Projects/Hubtel-ML-Agents/`
-- `project notes for Golly Express` -> `Areas/Projects/Golly-Express/`
-- `work plans for Golly Express` -> current inbox from `{baseDir}/scripts/inbox-path.sh`, then `Areas/Projects/Golly-Express/`, then `Areas/*-Plans/`
+- `project folder for <project>` -> path from the vault's AGENTS.md "Project shortcuts", else `Areas/Projects/`
+- `work plans for <project>` -> current inbox from `{baseDir}/scripts/inbox-path.sh`, then the project folder, then `Areas/*-Plans/`
 - `note to self: check the memory leak` -> `/note random "check the memory leak"`
-- `add project task to inspect rerank answer quality for Hubtel ML Agents` -> `/project-task add Areas/Projects/Hubtel-ML-Agents/selfhosted-llm/selfhosted-llm-devlog-2026-05-12 next "inspect rerank answer quality"`
+- `add project task to fix the login bug for <project>` -> `/project-task add Areas/Projects/<project>/<note> next "fix the login bug"`
 
 ## Routing table
 
@@ -22,7 +21,7 @@ Fast path examples:
 |-----------|----------|------------------------|
 | "spent 50 on lunch" | `/spend` | → /spend 50 food lunch |
 | "remind me to call mom" | `/task` | → /task call mom |
-| "add project task to inspect rerank answer quality" | `/project-task` | → /project-task add Areas/Projects/Hubtel-ML-Agents/selfhosted-llm/selfhosted-llm-devlog-2026-05-12 next "inspect rerank answer quality" |
+| "add project task to fix the login bug" | `/project-task` | → /project-task add Areas/Projects/<project>/<note> next "fix the login bug" |
 | "went swimming for an hour" | `/workout` | → /workout swim 60 |
 | "productive night, worked on emulator" | `/evening` | → /evening build 2 emulator |
 | "note: check the memory leak" | `/note` | → /note coding check the memory leak |
@@ -42,9 +41,8 @@ Fast path examples:
 | "let's plan my trip to ireland" | `/deepplan` | → /deepplan ireland trip |
 | "what do I have on emulator" | `/pull-context` | → /pull-context emulator |
 | "find my notes on distributed systems" | `/pull-context` | → /pull-context distributed systems |
-| "where are the project notes for Golly Express" | vault map | → `Areas/Projects/Golly-Express/` |
-| "project folder for Hubtel ML Agents" | vault map | → `Areas/Projects/Hubtel-ML-Agents/` |
-| "work plans for Golly Express" | current inbox, then project folder | → current inbox from `{baseDir}/scripts/inbox-path.sh`, then `Areas/Projects/Golly-Express/` |
+| "where are the project notes for <project>" | vault map | → path from AGENTS.md "Project shortcuts" |
+| "work plans for <project>" | current inbox, then project folder | → current inbox from `{baseDir}/scripts/inbox-path.sh`, then the project folder |
 | "what evidence do I have for platform roles" | `/evidence-pack` | → /evidence-pack platform engineer |
 | "what gaps do I have in my career evidence" | `/evidence-gaps` | → /evidence-gaps |
 
@@ -97,40 +95,11 @@ Do not edit `Inbox/YYYY-MM.md` directly. Inbox entries must go through the captu
 
 ### project alias shortcuts
 
-Use these shortcuts before searching when the user names a common project. They exist to resolve spoken project names quickly.
-
-| user phrase | path |
-|-------------|------|
-| application tracker project | `Areas/Projects/Application-Tracker/` |
-| dit | `Areas/Projects/dit/` |
-| Golly Express, Golly | `Areas/Projects/Golly-Express/` |
-| Hubtel deployment templates | `Areas/Projects/Hubtel-Deployment-Templates/` |
-| Hubtel ML Agents, self-hosted LLM | `Areas/Projects/Hubtel-ML-Agents/` |
-| nt-mips, NT MIPS | `Areas/Projects/nt-mips/` |
-| Spitfire | `Areas/Projects/Spitfire/` |
-| Spitfire Docker | `Areas/Projects/Spitfire-Docker.md` |
-| algorithms mastery | `Areas/Projects/Algorithms-Mastery.md` |
-| DDIA study | `Areas/Projects/DDIA-Study.md` |
-| math fundamentals | `Areas/Projects/Math-Fundamentals.md` |
-| Nexus Technologies | `Areas/Projects/Nexus-Technologies.md` |
-| novel reading | `Areas/Projects/Novel-Reading.md` |
-| reading tracker | `Areas/Projects/Reading-Tracker.md` |
-| turmoil distributed systems | `Areas/Projects/Turmoil-Distributed-Systems.md` |
-
-When a user asks for a project folder by name, use the alias map first. If the name is not listed, check `Areas/Projects/` before doing a wider vault search.
-
-## Syncing
-
-Nothing syncs the vault on its own, so remind the user.
-
-- before reasoning about vault contents, run `sync-repo.sh "$OBSIDIAN_VAULT_PATH" status`; if the remote is ahead, suggest a sync first
-- during longer work, after a batch of vault writes, remind the user in one line that there are unsynced changes
-- when the work wraps up and the vault has changes, ask whether to sync
-- when the user says yes, run `/sync obsidian` from the session and report the result in one line (synced, skipped, or conflict)
+Project names and their folders live in the "Project shortcuts" section of `$OBSIDIAN_VAULT_PATH/AGENTS.md`. Read it before searching when the user names a project. If the name is not listed, check `Areas/Projects/` before a wider vault search.
 
 ## Command locations
 
-Commands are in the environment command directory. For this profile, that is `~/.config/opencode-profiles/golly/opencode/commands/`.
+Commands are in `~/.claude/commands/`.
 
 Available commands:
 - `task.md` - add tasks

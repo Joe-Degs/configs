@@ -117,7 +117,7 @@ Examples:
 ```
 - [date:: 2026-01-02] #coding need to investigate memory leak
 - [date:: 2026-01-02] #personal call mom this weekend
-- [date:: 2026-01-02] #work hubtel-templates: fix deployment config
+- [date:: 2026-01-02] #work atlas-metrics: fix deployment config
 ```
 
 ## Savings

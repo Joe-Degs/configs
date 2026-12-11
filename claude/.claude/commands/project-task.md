@@ -6,10 +6,10 @@ Manage tasks inside project notes instead of the global inbox.
 
 ## Usage
 
-- `/project-task add Areas/Projects/Hubtel-ML-Agents/selfhosted-llm/selfhosted-llm-devlog-2026-05-12 next "inspect browser rerank answer quality" medium`
-- `/project-task add Areas/Projects/Hubtel-ML-Agents/selfhosted-llm/research-agent-evals-and-retrieval-2026-05-13 blocked "wire Langfuse dataset evals" high 2026-05-20`
-- `/project-task move Areas/Projects/Hubtel-ML-Agents/selfhosted-llm/selfhosted-llm-devlog-2026-05-12 "answer quality" later`
-- `/project-task done Areas/Projects/Hubtel-ML-Agents/selfhosted-llm/selfhosted-llm-devlog-2026-05-12 "answer quality"`
+- `/project-task add Areas/Projects/Example/devlog-2026-05-12 next "check answer quality" medium`
+- `/project-task add Areas/Projects/Example/evals-2026-05-13 blocked "wire dataset evals" high 2026-05-20`
+- `/project-task move Areas/Projects/Example/devlog-2026-05-12 "answer quality" later`
+- `/project-task done Areas/Projects/Example/devlog-2026-05-12 "answer quality"`
 
 ## Parse input
 

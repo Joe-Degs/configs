@@ -48,7 +48,7 @@ Read from these sources in priority order. See `references/source-priority.md`.
 
 - `Areas/Career/Applications/*.md`
 - `Areas/Career/Applications/_tracker.md`
-- shared career-evidence scripts under `~/.config/opencode-profiles/golly/opencode/skills/obsidian-vault/scripts/career-evidence/`
+- shared career-evidence scripts under `~/.claude/skills/obsidian-vault/scripts/career-evidence/`
 - `Areas/Career/Evidence/Records/**/*.md`
 - `Areas/Career/Evidence/follow-up.md`
 - `Areas/Career/work-history-*.md`

@@ -150,8 +150,8 @@ Before delivering any writing, verify:
 ## Reference Files
 
 For deeper patterns, see:
-- `references/writing-dna-technical.md` - Full technical writing extraction
-- `references/writing-dna-professional.md` - Professional writing patterns
+- `$OBSIDIAN_VAULT_PATH/Freelance/Writing/_shared/writing-dna-technical.md` - Full technical writing extraction
+- `$OBSIDIAN_VAULT_PATH/Freelance/Writing/_shared/writing-dna-professional.md` - Professional writing patterns
 - `assets/voice-quick-ref.md` - One-page condensed reference
 
 ## Collaboration Protocol

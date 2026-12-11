@@ -1,11 +1,11 @@
 ---
 name: vault-hub
-description: Use for the Obsidian vault hub on mac-mini-01. Triggers on hub, vault hub, mac-mini, mini, herdr, workspace, pane, resume session, resume my session, which sessions are running, start a session, kill a session, session is gone, session did not come back, remote control, claude app, not logged in, or anything about Claude sessions running on the hub machine. Surveys herdr workspaces, picks the right conversation, and starts or stops sessions.
+description: Use for the Obsidian vault hub. Triggers on hub, vault hub, mini, herdr, workspace, pane, resume session, resume my session, which sessions are running, start a session, kill a session, session is gone, session did not come back, remote control, claude app, not logged in, or anything about Claude sessions running on the hub machine. Surveys herdr workspaces, picks the right conversation, and starts or stops sessions.
 ---
 
 # Vault hub
 
-`mac-mini-01` runs persistent Claude sessions in herdr workspaces. This skill surveys
+The hub machine runs persistent Claude sessions in herdr workspaces. This skill surveys
 them, resumes the right conversation in the right pane, and diagnoses the handful of
 things that go wrong.
 
@@ -17,7 +17,8 @@ Decide this first, every time.
 
 - **On the hub** (a herdr pane, or ssh'd in): run commands directly.
 - **Anywhere else** (laptop, another tailnet node): prefix with
-  `tailscale ssh joe@mac-mini-01 '<command>'`.
+  `tailscale ssh <user>@<hub-host> '<command>'`, with the user and host from the
+  design note above.
 
 Check with `command -v herdr`. If it is missing, you are not on the hub.
 

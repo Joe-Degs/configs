@@ -9,7 +9,6 @@ from typing import Any
 
 
 DEFAULT_VAULT_CANDIDATES = (
-    Path("/home/joe/Obsidian"),
     Path("~/dev/Obsidian").expanduser(),
 )
 LIST_FIELDS = {
