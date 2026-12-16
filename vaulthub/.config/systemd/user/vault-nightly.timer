@@ -1,0 +1,12 @@
+[Unit]
+Description=Publish the vault at 21:00 with two retries
+
+[Timer]
+OnCalendar=*-*-* 21:00:00
+OnCalendar=*-*-* 21:10:00
+OnCalendar=*-*-* 21:20:00
+AccuracySec=1s
+Persistent=false
+
+[Install]
+WantedBy=timers.target
