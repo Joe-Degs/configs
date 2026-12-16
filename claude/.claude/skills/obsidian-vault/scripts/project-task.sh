@@ -279,3 +279,8 @@ case "$command" in
 
   *) usage ;;
 esac
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if ! python3 "$script_dir/vault.py" record "$note" --tracked-only > /dev/null 2>&1; then
+  echo "warning: task saved, but the project's tracked date could not be updated" >&2
+fi

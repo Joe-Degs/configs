@@ -52,24 +52,25 @@ fi
 
 echo ""
 echo "## Evening Tracking"
-BUILD_COUNT=$(grep -c '\[evening:: build\]' "$INBOX_FILE" 2>/dev/null || echo "0")
-DRIFT_COUNT=$(grep -c '\[evening:: drift\]' "$INBOX_FILE" 2>/dev/null || echo "0")
-PROJECT_HOURS=$(grep -E '\[project-hours::' "$INBOX_FILE" 2>/dev/null | \
-    perl -ne 'if (/\[project-hours::\s*([\d.]+)\]/) { $sum += $1 } END { print $sum // 0 }')
-PROJECT_HOURS=${PROJECT_HOURS:-0}
+count_lines() {
+    grep -cE "$1" "$INBOX_FILE" || [[ $? -eq 1 ]]
+}
+BUILD_COUNT=$(count_lines '\[evening:: build\]')
+DRIFT_COUNT=$(count_lines '\[evening:: drift\]')
+PROJECT_HOURS=$(perl -ne 'if (/\[project-hours::\s*([\d.]+)\]/) { $sum += $1 } END { print $sum // 0 }' "$INBOX_FILE")
 
 echo "  Build nights: $BUILD_COUNT"
 echo "  Drift nights: $DRIFT_COUNT"
 echo "  Project hours: $PROJECT_HOURS"
 if [[ "$BUILD_COUNT" -gt 0 && "$DRIFT_COUNT" -gt 0 ]]; then
-    RATIO=$(echo "scale=2; $BUILD_COUNT / $DRIFT_COUNT" | bc)
+    RATIO=$(awk -v build="$BUILD_COUNT" -v drift="$DRIFT_COUNT" 'BEGIN { printf "%.2f", build / drift }')
     echo "  Build/Drift ratio: $RATIO"
 fi
 
 echo ""
 echo "## Tasks"
-TOTAL_TASKS=$(grep -cE '^\s*- \[[ x]\]' "$INBOX_FILE" 2>/dev/null || echo "0")
-COMPLETED_TASKS=$(grep -cE '^\s*- \[x\]' "$INBOX_FILE" 2>/dev/null || echo "0")
+TOTAL_TASKS=$(count_lines '^[[:space:]]*- \[[ xX]\]')
+COMPLETED_TASKS=$(count_lines '^[[:space:]]*- \[[xX]\]')
 OPEN_TASKS=$((TOTAL_TASKS - COMPLETED_TASKS))
 echo "  Total: $TOTAL_TASKS"
 echo "  Completed: $COMPLETED_TASKS"
@@ -97,10 +98,10 @@ fi
 
 echo ""
 echo "## Notes Count"
-NOTES_COUNT=$(grep -cE '^\s*- \[date::.*\] #' "$INBOX_FILE" 2>/dev/null || echo "0")
+NOTES_COUNT=$(count_lines '^[[:space:]]*- \[date::.*\] #')
 echo "  Notes captured: $NOTES_COUNT"
 
 echo ""
 echo "## List Items Count"
-LIST_COUNT=$(grep -cE '^\s*- \[added::' "$INBOX_FILE" 2>/dev/null || echo "0")
+LIST_COUNT=$(count_lines '^[[:space:]]*- \[added::')
 echo "  Items added: $LIST_COUNT"
