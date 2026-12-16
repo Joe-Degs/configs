@@ -1,171 +1,43 @@
 ---
-description: Brutal monthly review. Usage: /month-review [YYYY-MM]
+description: Reconcile monthly statements and review the month. Usage: /month-review [YYYY-MM]
 ---
 
-Generate a brutally honest monthly review following the "facts that haunt" philosophy.
+Use the requested month, defaulting to the last complete month. Read the vault's `AGENTS.md` for coverage and historical exclusions.
 
-## Philosophy
+## Read first
 
-> "I need to see the consequences of my inaction somewhere so that it haunts me into action."
+Use `OBSIDIAN_VAULT_PATH` for the vault. Read `Config.md`, the relevant finance plan, `Areas/Finance-Plans/payees.md` if present, and any existing monthly review.
 
-This is not a feel-good summary. This is a mirror that does not lie.
-
-### Principles
-
-1. Hard numbers, not soft language - "You spent 800 on gifts" not "spending was slightly elevated"
-2. Patterns matter - "3rd month in a row gifts exceeded budget"
-3. Year-to-date implications - "At this pace, you'll miss your goal by X"
-4. Unlogged = bad signal - "Only 22 of 31 evenings logged. The other 9 are probably drift."
-5. No excuses embedded - State facts, let user draw conclusions
-
-## Usage
-
-- `/month-review` (last complete month)
-- `/month-review 2025-12` (specific month)
-
-## File discovery
-
-First, get the inbox path and derive vault location:
+Set `MONTH` to the selected `YYYY-MM`, then run:
 
 ```bash
-bash ~/.claude/skills/obsidian-vault/scripts/inbox-path.sh
+bash "$DOTFILES_PATH/claude/.claude/skills/obsidian-vault/scripts/get-month-data.sh" "$MONTH"
+python3 "$DOTFILES_PATH/claude/.claude/skills/obsidian-vault/scripts/vault.py" status
 ```
 
-This returns something like `/Users/joe/dev/Obsidian/Inbox/2026-01.md`. The vault root is two directories up (remove `/Inbox/YYYY-MM.md`). Use `[vault]` below to reference this derived path.
+Read `Areas/Finance-Plans/reconciliation-playbook.md` if present. On the first run, ask for current income, goals and category limits; do not carry expired targets forward.
 
-## Data sources
+## Reconcile statements
 
-| Source | Path | Purpose |
-|--------|------|---------|
-| Inbox | `[vault]/Inbox/YYYY-MM.md` | Raw spending, workouts, evenings, tasks |
-| Config | `[vault]/Config.md` | Evening and fitness targets |
-| Finance Plan | `[vault]/Areas/Finance-Plans/YYYY-plan.md` | Budget limits, savings goals |
-| Context | `[vault]/Areas/Context/` | Personal goals and targets |
+1. Ask which accounts to reconcile and for the month's statement paths. Read them where they are. Never copy statements, account identifiers, or raw exports into the vault.
+2. Compare each statement with existing dated entries and any prior reconciliation record. Match transaction reference when available, otherwise date, amount, payee and occurrence count. Do not collapse two genuine purchases just because their values match.
+3. Group unmatched spending by payee. Reuse confirmed categories from `payees.md`; ask only about unknown payees, ambiguous matches, transfers, refunds, or unexplained differences.
+4. Show the proposed additions and totals for the user to check, especially for the first statement format. Separate transfers between owned accounts from spending so they are not counted twice. Do not force income or refunds into positive spending entries.
+5. Log only confirmed, missing entries with the existing script. Set `TRANSACTION_DATE` to the statement transaction's `YYYY-MM-DD` date. For example:
 
-## Process
-
-1. Determine month (default: last complete month, not current)
-2. Run inbox-path.sh to derive vault root
-3. Run extraction script:
    ```bash
-   bash ~/.claude/skills/obsidian-vault/scripts/get-month-data.sh YYYY-MM
+   bash "$DOTFILES_PATH/claude/.claude/skills/obsidian-vault/scripts/add-entry.sh" finance 25 food "Market" "statement reference: sample-001" "$TRANSACTION_DATE"
    ```
-4. Read `[vault]/Config.md` frontmatter for targets
-5. Read `[vault]/Areas/Finance-Plans/YYYY-plan.md` for limits and savings goals
-6. Read `[vault]/Areas/Context/` files for personal targets and deadlines
-7. Calculate days in month, data coverage percentage
-8. Generate each section with verdicts
 
-## Output structure
+6. Rerun `get-month-data.sh` for the month. Reconcile totals with the statements, listing unresolved items separately. A second run must add nothing already logged; reread the entries before each batch and after any interruption.
+7. Write `Areas/Finance-Plans/YYYY-MM.md` with totals against confirmed limits, coverage, reconciliation differences, and remaining questions. Save confirmed payee/category answers in `Areas/Finance-Plans/payees.md`, preserving existing mappings. Mark `statements: reconciled` in the monthly note's frontmatter only after all supplied accounts agree and the user confirms coverage. Until then the statements reminder remains.
 
-### Header
+This is an instruction workflow, not a new parser. Read the first statement directly and let the user check the result. Consider a parser only if that proves slow or unreliable.
 
-```markdown
-# [Month Name] [Year] Review
+## Review the month
 
-**Period:** [Month] 1-[last day], [Year]
-**Days in month:** [N]
-**Data coverage:** [X] days logged ([Y]%)
-```
+Summarize tasks, project progress, savings goals, workouts, evenings, notes and list items from that month's records. Use targets from the current plans. Label live `status` as current rather than historical. Missing logs mean unknown, not zero or presumed drift.
 
-### Section 1: Spending
+Ask what should change next month. Keep reflections in the user's words. Offer to save the review in `Journal/Monthly/YYYY-MM.md`; do not rewrite existing reflections or edit the inbox by hand.
 
-Compare each category against limits from finance plan frontmatter.
-
-| Category | Spent | Limit | Gap | Verdict |
-|----------|-------|-------|-----|---------|
-| category | actual | limit | difference | ❌ OVER / ⚠️ Over / ✅ |
-
-- ❌ OVER: 50%+ over limit
-- ⚠️ Over: 1-49% over limit
-- ✅: At or under limit
-
-List biggest bleeds and any multi-month patterns.
-
-### Section 2: Savings goals progress
-
-Read savings goals from finance plan (fields like `*Target`, `*Deadline`).
-
-For each goal:
-- Calculate months remaining to deadline
-- Required monthly pace
-- Sum savings deposits with matching `[savings:: fundname]`
-- Project if on track
-- Calculate shortfall and recovery pace needed
-
-Verdict per goal: ON TRACK or NOT ON TRACK
-
-### Section 3: Fitness
-
-From Config.md (weekly targets):
-- gymSessionsTarget
-- swimSessionsTarget
-- runSessionsTarget
-
-Calculate monthly targets = weekly × 4
-
-| Type | Actual | Target | % | Verdict |
-|------|--------|--------|---|---------|
-| Gym | N | N | % | verdict |
-| Swim | N | N | % | verdict |
-| Run | N | N | % | verdict |
-
-- ❌: below 50%
-- ⚠️: 50-80%
-- ✅: 80%+
-
-Identify weakest area.
-
-### Section 4: Evenings
-
-From Config.md:
-- buildNightsTarget (weekly) → multiply by 4 for monthly
-- driftNightsMax (weekly) → multiply by 4 for monthly max
-- projectHoursTarget (weekly) → multiply by 4 for monthly
-
-Calculate:
-- Potential hours: days in month × 5 hours
-- Utilization: project hours / potential hours
-
-| Metric | Actual | Target | Verdict |
-|--------|--------|--------|---------|
-| Build | N | target | verdict |
-| Drift | N | max | verdict |
-| Hours | N | target | verdict |
-
-Include: unlogged nights (days - build - drift), build/drift ratio, utilization %
-
-### Section 5: Tasks
-
-From inbox task counts:
-- Completed this month
-- Still open
-- Overdue (due date before review date, still open)
-
-List specific overdue items.
-
-### Section 6: Reflections (interactive)
-
-Ask the user for their reflections after presenting the data:
-
-- "What do you think should change next month?"
-- "Are your priorities or plan targets changing?"
-
-If they want reflections written:
-
-- Use their own words, not a generated substitute
-- Insert into `##### Reflection` in the inbox file only after approval
-
-### Section 7: To process
-
-Read any items in the `##### To Process` section of the inbox file.
-
-## Tone
-
-Be brutal and direct:
-
-- "You spent 800 on gifts. Limit was 400. This is the 3rd month."
-- "15% utilization of evening hours. 131 hours went somewhere."
-- "At this pace, you'll miss your savings goal by X."
-
-No soft language. No excuses. Just facts that haunt.
+Amounts belong in the finance plan and review, never NOW.md or the digest. `/spend` remains available for one-off expenses. Set `statementsStart: YYYY-MM` in the vault's `Config.md` to enable reminders from the following month.

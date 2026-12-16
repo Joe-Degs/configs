@@ -4,6 +4,8 @@ description: Sync vault or configs to GitHub. Usage: /sync <obsidian|configs>
 
 Sync a git repository with GitHub. The script guards against data loss, so the vault syncs without a confirmation step. The configs repo is public, so it still waits for a yes.
 
+If the nightly job is installed, it syncs the vault and publishes NOW.md and the digest. Every other machine syncs only when the user asks; the reminder script never syncs. A request for `/sync` is that permission, not a reason to enable a schedule.
+
 ## Usage
 
 - `/sync obsidian` - sync Obsidian vault

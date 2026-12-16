@@ -187,6 +187,5 @@ This skill should activate when:
 Other writing skills should reference this one for voice consistency:
 - `humanizer` - After removing AI patterns, apply this voice
 - `gepetto` - Written artifacts use this voice
-- `ship-learn-next` - Action plans use this voice
 
 The goal is that ALL written output from any skill sounds like Joe wrote it.

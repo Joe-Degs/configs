@@ -165,7 +165,7 @@ Examples:
 - [added:: 2026-01-03] [done:: 2026-01-04] #podcast episode - listened on commute
 ```
 
-Use `/done #tag [search term]` to mark items complete. The `/bored` command filters out items with `[done::]` when suggesting content.
+Use `/done #tag [search term]` to mark items complete.
 
 ### Marking podcast episodes loved
 
@@ -200,4 +200,4 @@ Examples:
 - [added:: 2026-01-08] #project ddia-book - chapter 5, page 152 on leader election
 ```
 
-Use "checkpoint:" prefix to mark milestones. The `/bored` command uses these entries to track active work and suggest what to continue.
+Use "checkpoint:" prefix to mark milestones. Use `vault.py project` for the current project record.

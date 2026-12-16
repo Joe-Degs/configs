@@ -12,7 +12,7 @@ Find podcast episodes worth listening to, matched against what the user actually
 
 ## Curating
 
-Read both signals before searching. Current inbox plus the two previous months, same window `/bored` uses:
+Read both signals before searching, from the current inbox and the two previous months:
 
 ```bash
 bash ~/.claude/skills/obsidian-vault/scripts/inbox-path.sh

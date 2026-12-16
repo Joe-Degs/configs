@@ -124,18 +124,17 @@ For language-specific work, use the appropriate agent (python-engineer, frontend
 - never commit directly to main/master unless explicitly instructed
 - always rebase, never merge (unless it is the only way, and ask for confirmation first)
 
+## Finish before starting
+
+Before new work, run `~/.claude/skills/obsidian-vault/scripts/vault.py open --area work` (or `personal` or `freelance`) for the area of the new work. If the area is unclear, ask. Use `open --path "$PWD"` when continuing in a project's folder. Say what is unfinished and wait for the user to choose: finish, shelve, save for later, or start anyway. Only the user shelves work; save "later" as a project task and start nothing. Questions, lookups, and continuing a listed item do not trigger this check.
+
+When stopping or handing over, save one line with `~/.claude/skills/obsidian-vault/scripts/vault.py session`; use `--help` for its fields. Reuse the session ID, include the decision and reference when waiting, and use `--override` for "start anyway". If a project moved, also run `record` with what changed. If the script or vault is missing, carry on without it. These are written rules, not hooks.
+
 ## Dependencies
 
 - if you need to add a dependency, search for the best, most maintained option that others rely on
 - confirm fit with me before adding
 - we do not want unmaintained dependencies that no one else uses
-
-## Final handoff
-
-Before finishing a task:
-1. confirm all touched tests or commands passed (list them if asked)
-2. summarize changes with file and line references
-3. call out any TODOs, follow-up work, or uncertainties so I am never surprised later
 
 ## Communication preferences
 
@@ -149,3 +148,6 @@ Before finishing a task:
 - one idea per message, incremental steps, wait before the next one
 - show commands and their raw output in the reply; don't hide them behind
   collapsed tool output
+- short replies stay short; longer replies give detail first in short chunks with bold labels
+- end longer replies with `## Summary`: 3 or 4 one-line bullets covering changes (with file and line references), checks passed, blockers or follow-ups, and what waits on the user; then at most one question
+- confirm touched tests or commands passed before handing off (list them if asked); mark guesses and uncertainties, and keep the waiting bullet consistent with the saved session line
