@@ -130,6 +130,8 @@ Before new work, run `~/.claude/skills/obsidian-vault/scripts/vault.py open --ar
 
 When stopping or handing over, save one line with `~/.claude/skills/obsidian-vault/scripts/vault.py session`; use `--help` for its fields. Reuse the session ID, include the decision and reference when waiting, and use `--override` for "start anyway". If a project moved, also run `record` with what changed. If the script or vault is missing, carry on without it. These are written rules, not hooks.
 
+When a piece of work is finished, or the user is wrapping up, remind them to update the vault, whichever repo you are in. Name the exact project tasks to mark done, add or move, and ask once. After a yes, make the changes with `~/.claude/skills/obsidian-vault/scripts/project-task.sh`, then remind them to run `/sync obsidian`. If no project fits, offer `/task`. Skip this for questions and lookups.
+
 ## Dependencies
 
 - if you need to add a dependency, search for the best, most maintained option that others rely on
