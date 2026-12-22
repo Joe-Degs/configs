@@ -1,9 +1,11 @@
 #!/bin/bash
 # Sends a message to an agent pane as coordinator guidance, then checks the agent's
-# transcript to see whether it arrived. A busy Claude session queues messages until
-# its current step ends; --now pushes the queue through with ctrl+enter.
+# transcript to see whether it arrived. Pick how it joins a busy session:
+#   --queue (default)  a separate task; the agent sees it after its current turn
+#   --steer            part of the work in progress; ctrl+enter pushes it into the
+#                      running turn at the next tool step
 #
-# exit 0: landed   exit 2: still queued   exit 1: error
+# exit 0: landed   exit 2: still waiting   exit 1: error
 set -euo pipefail
 
 if [[ "${1:-}" == --backend ]]; then
@@ -20,12 +22,13 @@ FROM="Coordinator guidance (authorized by the user): "
 WAIT=30
 
 die() { echo "send: $*" >&2; exit 1; }
-usage() { echo "usage: send.sh [--backend herdr|opencode] <target> <message> [--now]" >&2; exit 1; }
+usage() { echo "usage: send.sh [--backend herdr|opencode] <target> <message> [--steer|--queue]" >&2; exit 1; }
 
-pane="" message="" now=0
+pane="" message="" steer=0
 while (( $# )); do
   case "$1" in
-    --now) now=1; shift ;;
+    --steer) steer=1; shift ;;
+    --queue) steer=0; shift ;;
     -h|--help) usage ;;
     *)
       if [[ -z "$pane" ]]; then pane="$1"
@@ -73,7 +76,7 @@ if wait_landed; then
   exit 0
 fi
 
-if (( now )); then
+if (( steer )); then
   "$HERDR" pane send-keys "$pane" ctrl+enter
   if wait_landed; then
     echo "landed  $pane  \"${text:0:100}\" (pushed with ctrl+enter)"
@@ -81,6 +84,10 @@ if (( now )); then
   fi
 fi
 
-echo "queued  $pane  the agent is busy; it sees this when its current step ends"
-(( now )) || echo "        push it now with: herdr pane send-keys $pane ctrl+enter"
+if (( steer )); then
+  echo "steering  $pane  not in the running turn yet; check the pane before resending"
+else
+  echo "queued  $pane  starts after the agent finishes its current turn"
+  echo "        to fold it into the current work instead: herdr pane send-keys $pane ctrl+enter"
+fi
 exit 2

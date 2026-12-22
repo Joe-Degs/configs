@@ -206,7 +206,23 @@ def event_marks(snap):
 
 def changes(previous, current):
     # Clearing a queue or starting a run needs no coordinator wakeup.
-    return [key for key, value in current.items() if previous.get(key) != value]
+    return [
+        key for key, value in current.items()
+        if not key.startswith("_") and previous.get(key) != value
+    ]
+
+
+def settle_inbox(previous, marks):
+    # A worker's own job notices pass through the inbox for a moment. Report an
+    # item only once it is still waiting on the next survey.
+    pending = marks.pop("inbox", None)
+    if not pending:
+        return marks
+    marks["_inbox"] = pending
+    waiting = [item for item in pending if item in previous.get("_inbox", [])]
+    if waiting:
+        marks["inbox"] = waiting
+    return marks
 
 
 def save_state(path, seen):
@@ -248,7 +264,7 @@ def watch(api, args):
             events = []
             for session_id in sessions:
                 snap = snapshot(api, session_id, active)
-                marks = event_marks(snap)
+                marks = settle_inbox(seen.get(session_id, {}), event_marks(snap))
                 observations[session_id] = marks
                 for reason in changes(seen.get(session_id, {}), marks):
                     info = snap["info"]
@@ -266,10 +282,11 @@ def watch(api, args):
             time.sleep(args.interval)
 
 
-def delivery(api, session_id, message_id):
+def delivery(api, session_id, message_id, mode=None):
     inbox = api.data("session.inbox.list", sessionID=session_id)
-    if any(item["id"] == message_id for item in inbox):
-        return "queued"
+    for item in inbox:
+        if item["id"] == message_id:
+            return "steering" if (mode or item.get("delivery")) == "steer" else "queued"
     message = api.data(
         "session.message.get", sessionID=session_id, messageID=message_id,
     )
@@ -280,8 +297,8 @@ def delivery(api, session_id, message_id):
 
 def send(api, args):
     if args.check:
-        if args.message is not None or args.now:
-            raise ValueError("--check takes a receipt ID, not a new message or --now")
+        if args.message is not None or args.delivery:
+            raise ValueError("--check takes a receipt ID, not a new message or --steer/--queue")
         receipt = args.check
     else:
         if not args.message or not args.message.strip():
@@ -295,7 +312,7 @@ def send(api, args):
                 "session.prompt", sessionID=args.target,
                 body={
                     "text": PREFIX + args.message,
-                    "delivery": "steer" if args.now else "queue",
+                    "delivery": args.delivery or "queue",
                 },
             )["data"]
         except APIError as exc:
@@ -306,13 +323,19 @@ def send(api, args):
         print(f"accepted  {args.target}  receipt {receipt}", flush=True)
     # An accepted API request is not proof the worker has received it.
     try:
-        result = delivery(api, args.target, receipt)
+        result = delivery(api, args.target, receipt, None if args.check else args.delivery or "queue")
     except APIError as exc:
         raise APIError(
             f"delivery unconfirmed for {receipt}; check this receipt, do not resend: {exc}"
         ) from exc
-    print(f"{result}  {args.target}  receipt {receipt}")
+    print(f"{result}  {args.target}  receipt {receipt}{WAITING.get(result, '')}")
     return 0 if result == "landed" else 2
+
+
+WAITING = {
+    "steering": "  (joins the current run at the worker's next step)",
+    "queued": "  (starts after the worker finishes its current turn)",
+}
 
 
 def positive(value):
@@ -334,7 +357,15 @@ def main(argv=None):
         if command == "send":
             child.add_argument("target", help="exact OpenCode session ID")
             child.add_argument("message", nargs="?")
-            child.add_argument("--now", action="store_true", help="steer at a safe boundary")
+            mode = child.add_mutually_exclusive_group()
+            mode.add_argument(
+                "--steer", dest="delivery", action="store_const", const="steer",
+                help="add to the work the worker is doing now, at its next step",
+            )
+            mode.add_argument(
+                "--queue", dest="delivery", action="store_const", const="queue",
+                help="separate task to start after the current turn (default)",
+            )
             child.add_argument("--check", metavar="MESSAGE_ID", help="check an existing receipt only")
         else:
             child.add_argument("--session", action="append", required=command == "watch")

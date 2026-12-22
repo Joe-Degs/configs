@@ -69,11 +69,18 @@ on course, mostly. The API migration session moved 4 of 6 handlers to the new cl
 
 Send a message only after the user says to, and show them the exact text you sent.
 
-- herdr pane: `{baseDir}/scripts/send.sh [--backend herdr] <pane> "<msg>" [--now]`. It adds a generic coordinator prefix, sends, and checks the transcript. Exit 0 means it landed, 2 means delivery was not confirmed within the wait, and 1 means an error. Inspect the pane if it is blocked by a dialog; don't assume a queued message will arrive.
-- OpenCode: `{baseDir}/scripts/send.sh --backend opencode <session-id> "<msg>"`. It queues guidance and returns an exact message receipt. Exit 0 means that receipt appears as a user message, 2 means it is still in the inbox, and 1 means an error or unconfirmed delivery. Check without resending: `send.sh --backend opencode <session-id> --check <message-id>`.
+Choose how the message joins the worker's work. The choice does not depend on the backend:
+
+- `--steer`: the message changes or adds to the task the worker is doing now, such as a follow-up request or a correction to the current brief. It joins the running turn at the worker's next step, so both requests produce one handback instead of two rounds.
+- `--queue` (default): the message is a separate task that should start after the current turn ends, such as the next ticket or a new job once a handback is reviewed.
+
+When the user sends several related requests in a row, steer each one into the running work. Don't wait for a handback and don't queue them as separate rounds. A worker that is idle starts right away either way.
+
+- herdr pane: `{baseDir}/scripts/send.sh [--backend herdr] <pane> "<msg>" [--steer|--queue]`. It adds a generic coordinator prefix, sends, and checks the transcript. Exit 0 means it landed, 2 means delivery was not confirmed within the wait, and 1 means an error. Inspect the pane if it is blocked by a dialog; don't assume a queued message will arrive.
+- OpenCode: `{baseDir}/scripts/send.sh --backend opencode <session-id> "<msg>" [--steer|--queue]`. It returns an exact message receipt. Exit 0 means that receipt appears as a user message. Exit 2 means it is still in the inbox: `steering` waits for the worker's next step (usually seconds, longer during a long command), and `queued` waits for the turn to end. Exit 1 means an error or unconfirmed delivery. Check without resending: `send.sh --backend opencode <session-id> --check <message-id>`.
 - OpenCode interruption, only when allowed: `opencode api session.interrupt --param sessionID=<id>`, then check `session.active`. Absence means the foreground execution is inactive; background jobs may still exist.
 
-Mark the message as coordinator guidance so the other session knows where it came from (send.sh does this). Ask before interrupting a busy session. `--now` changes delivery behavior: herdr pushes its queue with Ctrl+Enter; OpenCode steers at a safe boundary. Neither is permission to cancel a running command.
+Mark the message as coordinator guidance so the other session knows where it came from (send.sh does this). Ask before interrupting a busy session. `--steer` makes herdr push the message with Ctrl+Enter and makes OpenCode steer at a safe boundary. Neither cancels a running command, and neither is permission to.
 
 A busy session can queue a message for some time. Tell the user whether guidance was accepted, delivered, answered, or still unconfirmed. An accepted request is not delivery, and delivery is not completion. Check the receipt or transcript before retrying so the worker does not receive duplicate instructions.
 

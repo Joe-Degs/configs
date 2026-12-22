@@ -72,17 +72,19 @@ worktree assignment, and a brief should not override the project's permissions.
 ## Send and verify
 
 ```sh
-send.sh --backend opencode <worker-id> "<approved guidance>"
+send.sh --backend opencode <worker-id> "<approved guidance>" --steer   # part of the current work
+send.sh --backend opencode <worker-id> "<approved guidance>" --queue   # separate, after this turn
 send.sh --backend opencode <worker-id> --check <message-id>
 ```
 
 The adapter prefixes the message with
 `Coordinator guidance (authorized by the user): ` and calls `session.prompt` with
-`{"text":"...","delivery":"queue"}`. It returns the admitted message ID, checks the
+`{"text":"...","delivery":"steer"}` or `"queue"` (the default). It returns the admitted message ID, checks the
 inbox for that exact ID, and, when absent there, checks `session.message.get`.
 
 - `accepted` means the API admitted the input.
-- `queued` (exit 2) means the exact receipt remains in the inbox.
+- `steering` (exit 2) means a steered receipt is still in the inbox. It joins the running turn at the next safe boundary, usually within seconds. A long command delays it. Check again; don't resend.
+- `queued` (exit 2) means a queued receipt is still in the inbox. The worker sees it after the current turn.
 - `landed` (exit 0) means the receipt is a projected user message. It doesn't mean the worker answered.
 - Exit 1 means an error or unconfirmed admission/delivery. Inspect before retrying.
 
@@ -91,9 +93,8 @@ in an older conversation is not proof of this delivery. If the CLI times out whi
 submitting, admission is unknown; inspect the inbox and recent user messages before
 deciding whether to retry.
 
-Use `--now` only when steering a busy worker is authorized. It uses
-`"delivery":"steer"`, which applies at a safe boundary rather than interrupting the
-worker. Stopping foreground execution is a separate explicit action:
+Steering applies at a safe boundary and does not interrupt the worker. Stopping
+foreground execution is a separate explicit action:
 
 ```sh
 opencode api session.interrupt --param sessionID=<worker-id>
