@@ -173,9 +173,12 @@ def event_marks(snap):
     if info["time"].get("archived"):
         return {"archived": info["time"]["archived"]}
     marks = {}
-    for name in ("permissions", "forms", "inbox"):
+    for name in ("permissions", "forms"):
         if snap[name]:
             marks[name] = sorted(item["id"] for item in snap[name])
+    inbox = sorted(item["id"] for item in snap["inbox"] if item["type"] == "user")
+    if inbox:
+        marks["inbox"] = inbox
     if snap["active"]:
         return marks
     idle = snap["idle"] or {}
@@ -195,12 +198,12 @@ def event_marks(snap):
                 assistant.get("id") if assistant.get("finish") == "stop" else None,
                 "possible question" if question else "inactive; inspect handback",
             ]
-    finished = sorted(
+    failed_jobs = sorted(
         [job["id"], job["status"]] for job in snap["jobs"]
-        if job["status"] != "running"
+        if job["status"] in ("error", "cancelled")
     )
-    if finished:
-        marks["jobs"] = finished
+    if failed_jobs:
+        marks["jobs"] = failed_jobs
     return marks
 
 
@@ -213,8 +216,6 @@ def changes(previous, current):
 
 
 def settle_inbox(previous, marks):
-    # A worker's own job notices pass through the inbox for a moment. Report an
-    # item only once it is still waiting on the next survey.
     pending = marks.pop("inbox", None)
     if not pending:
         return marks

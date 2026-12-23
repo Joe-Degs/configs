@@ -119,6 +119,12 @@ It does not invoke a model, prompt a worker, answer permissions, or read live co
 output. An initial inactive worker is reported for review, not labeled stalled.
 `--check` does one survey and exits even if nothing changed.
 
+Only `user` inbox items (including coordinator guidance) still waiting on the
+next survey wake the coordinator. Synthetic notices, compactions, moves and
+successful job completions do not. Forms, permissions and worker stops are
+reported without settling. An inactive worker's failed or cancelled jobs
+also surface. `status.sh` counts the full inbox.
+
 Cursors live under `$XDG_STATE_HOME/session-coordinator/` (default
 `~/.local/state/session-coordinator/`). Their names include a hash of the launcher
 and selected IDs. `--state <path>` selects an explicit file, useful for distinct
