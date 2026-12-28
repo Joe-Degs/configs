@@ -8,9 +8,9 @@ is_date() { [[ "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; }
 usage() {
   cat >&2 <<'EOF'
 usage:
-  project-task.sh add <note> <next|blocked|later> <description> [high|medium|low] [YYYY-MM-DD]
-  project-task.sh move <note> <search> <next|blocked|later>
-  project-task.sh done <note> <search> [YYYY-MM-DD]
+  project-task.sh add <project|note> <next|blocked|later> <description> [high|medium|low] [YYYY-MM-DD]
+  project-task.sh move <project|note> <search> <next|blocked|later>
+  project-task.sh done <project|note> <search> [YYYY-MM-DD]
 EOF
   exit 1
 }
@@ -27,6 +27,10 @@ resolve_note() {
   fi
 
   [[ "$note_path" == *.md ]] || note_path="${note_path}.md"
+  if [[ ! -f "$note_path" && "$1" != */* && "$1" != *.md ]]; then
+    python3 -B "$script_dir/project_cli.py" path "$1"
+    return
+  fi
   [[ -f "$note_path" ]] || die "note not found: $note_path"
   printf '%s\n' "$note_path"
 }
@@ -146,7 +150,7 @@ find_open_task() {
   local note="$1" search="$2"
   [[ -n "$search" ]] || die "missing search text"
 
-  local matches count
+  local matches count number=0 task
   matches="$(awk -v search="$search" '
     BEGIN { needle = tolower(search); in_project_tasks = 0; status = "" }
     tolower($0) ~ /^##[[:space:]]+project tasks[[:space:]]*$/ { in_project_tasks = 1; status = ""; next }
@@ -159,8 +163,7 @@ find_open_task() {
         sub(/[[:space:]]+$/, "", status)
         next
       }
-      if (status != "" && $0 ~ /^[[:space:]]*-[[:space:]]*\[[ xX]\][[:space:]]+/) {
-        if ($0 ~ /^[[:space:]]*-[[:space:]]*\[[xX]\]/) next
+      if (status != "" && $0 ~ /^[[:space:]]*([-+*]|[0-9]+[.)])[[:space:]]+\[ \][[:space:]]+/) {
         if (index(lowered, needle) > 0) {
           printf "%d\t%s\t%s\n", NR, status, $0
         }
@@ -173,8 +176,15 @@ find_open_task() {
     0) die "no open project task found matching '$search' in $note" ;;
     1) printf '%s\n' "$matches" ;;
     *)
-      echo "error: multiple open project tasks found matching '$search' in $note" >&2
-      printf '%s\n' "$matches" | awk -F '\t' '{ printf "  line %s [%s] %s\n", $1, $2, $3 }' >&2
+      {
+        printf "error: %s open tasks match '%s':\n" "$count" "$search"
+        while IFS=$'\t' read -r _ _ task; do
+          [[ "$task" =~ \[\ \][[:space:]]+(.*) ]]
+          number=$((number + 1))
+          printf '  %d. %s\n' "$number" "${BASH_REMATCH[1]:0:80}"
+        done <<< "$matches"
+        printf 'Use a longer phrase to match one open task.\n'
+      } >&2
       exit 1
       ;;
   esac
@@ -220,16 +230,13 @@ format_task() {
 
 mark_task_done() {
   local task_line="$1" done_date="$2"
-  if [[ "$task_line" =~ ^([[:space:]]*)-\ \[\ \](.*)$ ]]; then
-    task_line="${BASH_REMATCH[1]}- [x]${BASH_REMATCH[2]}"
-  else
-    die "task is not an open checkbox: $task_line"
-  fi
+  task_line="${task_line/\[ \]/[x]}"
 
   task_line="$(printf '%s' "$task_line" | sed -E 's/[[:space:]]+✅[[:space:]][0-9]{4}-[0-9]{2}-[0-9]{2}//g')"
   printf '%s ✅ %s\n' "$task_line" "$done_date"
 }
 
+script_dir="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 command="${1:-}"
 [[ -n "$command" ]] || usage
 shift
@@ -252,8 +259,8 @@ case "$command" in
     note="$(resolve_note "$1")"
     search="$2"
     status="$(normalize_active_status "$3")"
-    ensure_project_task_scaffold "$note"
     match="$(find_open_task "$note" "$search")"
+    ensure_project_task_scaffold "$note"
     line_num="$(printf '%s\n' "$match" | cut -f1)"
     current_status="$(printf '%s\n' "$match" | cut -f2)"
     task_line="$(printf '%s\n' "$match" | cut -f3-)"
@@ -267,8 +274,8 @@ case "$command" in
     search="$2"
     done_date="${3:-$(today)}"
     is_date "$done_date" || die "invalid done date '$done_date' (expected YYYY-MM-DD)"
-    ensure_project_task_scaffold "$note"
     match="$(find_open_task "$note" "$search")"
+    ensure_project_task_scaffold "$note"
     line_num="$(printf '%s\n' "$match" | cut -f1)"
     current_status="$(printf '%s\n' "$match" | cut -f2)"
     task_line="$(printf '%s\n' "$match" | cut -f3-)"
@@ -280,7 +287,6 @@ case "$command" in
   *) usage ;;
 esac
 
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if ! python3 "$script_dir/vault.py" record "$note" --tracked-only > /dev/null 2>&1; then
   echo "warning: task saved, but the project's tracked date could not be updated" >&2
 fi

@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+root="$(dirname "$(realpath "$0")")/../.."
+exec python3 -B "$root/claude/.claude/skills/session-coordinator/scripts/coord.py" "$@"

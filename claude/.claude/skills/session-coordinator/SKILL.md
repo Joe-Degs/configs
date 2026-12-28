@@ -9,6 +9,16 @@ Check what other sessions are doing against what the user approved, report it, a
 
 Keep one controlling coordinator for a piece of work, whichever tool it uses. A Claude coordinator can manage OpenCode workers through the API; an OpenCode coordinator can manage Claude workers through herdr. The worker's tool does not change its scope or permissions.
 
+## Everyday OpenCode commands
+
+Run `coord status` from the project checkout. When there is no local roster, `coord` uses the only roster in the vault. If several exist, choose one with `coord --project NAME status`. An explicit project never falls back.
+
+Keep the private roster in the vault project's main note (`index.md`, or `project-overview.md` if there is no index). Under `## Workers`, use a Markdown table starting with `Label | Session`. Use one unique label and exact session ID per active owner. Move retired rows outside that heading. Set `OPENCODE_BIN` for a different launcher.
+
+Run `coord watch` as one tracked background task. It exits after printing one line per changed worker. `coord watch design api` selects a subset. `coord read design` prints the last completed handback, which can predate current work. Check `coord status design` and `coord recent design` for newer activity.
+
+With authorization, use `coord send design "new task"` or `coord steer design "correction"`. Run `coord check` on the sending machine to verify outstanding receipts, including multiple sends per worker. Exit 2 means still pending. Never resend on an uncertain receipt. `coord help --all` lists the underlying scripts.
+
 ## Find the sessions
 
 - panes: `{baseDir}/scripts/status.sh [--backend herdr] [--cwd <prefix>]` lists each agent pane with its state, session id, whether messages are queued, and its last line. Read one in full with `herdr pane read <pane> --lines 80`. Greyed text in a Claude input box is a suggested reply, not something the user typed. A pane that shows "Press up to edit queued messages" has messages waiting that the agent hasn't seen yet.

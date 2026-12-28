@@ -14,7 +14,7 @@ Manage tasks inside project notes instead of the global inbox.
 ## Parse input
 
 - **operation**: `add`, `move`, or `done`
-- **note**: vault-relative or absolute path to an existing markdown note; `.md` is optional
+- **note**: project name or alias for its main note, or a vault-relative or absolute path to an existing markdown note; `.md` is optional
 - **status**: `next`, `blocked`, or `later` for `add` and `move`
 - **description**: task text for `add`
 - **search**: case-insensitive text used to find one open project task for `move` or `done`
@@ -39,15 +39,15 @@ Use the same parsing rules as `/task` before calling the script:
 ## Execute
 
 Important guardrails:
-- execute the bash script directly, do not use the Task tool or any subagent
+- run `vt` directly, do not use the Task tool or any subagent
 - project-specific tasks go into project notes, never the global inbox
 - split multiple tasks and run one `/project-task add` per entry
 - only ask a question when the note, description, or match is ambiguous after applying the rules above
 
 ```bash
-bash ~/.claude/skills/obsidian-vault/scripts/project-task.sh add <note> <next|blocked|later> "<description>" [priority] [due-date]
-bash ~/.claude/skills/obsidian-vault/scripts/project-task.sh move <note> "<search>" <next|blocked|later>
-bash ~/.claude/skills/obsidian-vault/scripts/project-task.sh done <note> "<search>" [done-date]
+vt add <note> <next|blocked|later> "<description>" [priority] [due-date]
+vt move <note> "<search>" <next|blocked|later>
+vt done <note> "<search>" [done-date]
 ```
 
 The script creates a `## project tasks` section when needed and keeps tasks under `### next`, `### blocked`, `### later`, and `### done`.

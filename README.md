@@ -271,6 +271,7 @@ Located in `~/bin/`:
 | `reload-waybar` | Restart waybar |
 | `reload-wallpaper` | Reload wallpaper |
 | `reload-hyprpaper` | Reload hyprpaper |
+| `vt` | Manage Obsidian project tasks and logs. Run `vt help` for examples. |
 
 ## Making Changes Safely
 

@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+first="$(type -P vt || true)"
+if [[ -n "$first" && ! "$first" -ef "$0" ]]; then
+  printf 'vt: another vt is earlier on PATH (%s). Check PATH or use its absolute path. Nothing ran.\n' "$first" >&2
+  exit 1
+fi
+root="$(dirname "$(realpath "$0")")/../.."
+exec python3 -B "$root/claude/.claude/skills/obsidian-vault/scripts/project_cli.py" "$@"

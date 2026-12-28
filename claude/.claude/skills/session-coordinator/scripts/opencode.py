@@ -239,14 +239,18 @@ def save_state(path, seen):
 
 
 def watch(api, args):
-    sessions = sorted(set(args.session) - set(args.skip))
+    return watch_sessions(api, sorted(set(args.session) - set(args.skip)), state=args.state,
+                          check=args.check, once=args.once, interval=args.interval)
+
+
+def watch_sessions(api, sessions, *, state=None, check=False, once=True, interval=10, render=None):
     if not sessions:
         raise ValueError("watch needs at least one selected --session after --skip")
     executable = shutil.which(api.executable) or api.executable
     identity = [os.path.abspath(executable), sessions]
     key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()[:20]
     root = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state")))
-    path = Path(args.state).expanduser() if args.state else (
+    path = Path(state).expanduser() if state else (
         root / "session-coordinator" / f"opencode-{key}.json"
     )
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -267,7 +271,11 @@ def watch(api, args):
                 snap = snapshot(api, session_id, active)
                 marks = settle_inbox(seen.get(session_id, {}), event_marks(snap))
                 observations[session_id] = marks
-                for reason in changes(seen.get(session_id, {}), marks):
+                reasons = changes(seen.get(session_id, {}), marks)
+                if reasons and render:
+                    events.append(render(session_id, snap, reasons))
+                    continue
+                for reason in reasons:
                     info = snap["info"]
                     events.append(
                         f'{session_id}  {compact(info.get("title", "(untitled)"))}: '
@@ -278,9 +286,9 @@ def watch(api, args):
             for event in events:
                 print(event, flush=True)
             seen = observations
-            if args.check or (args.once and events):
+            if check or (once and events):
                 return 0
-            time.sleep(args.interval)
+            time.sleep(interval)
 
 
 def delivery(api, session_id, message_id, mode=None):
@@ -296,31 +304,29 @@ def delivery(api, session_id, message_id, mode=None):
     raise APIError("delivery unconfirmed: no matching user message")
 
 
+def submit(api, target: str, message: str, mode: str) -> str:
+    if not message or not message.strip():
+        raise ValueError("send needs a nonempty message")
+    info = api.data("session.get", sessionID=target)
+    if info["time"].get("archived"):
+        raise ValueError("target is archived; select the current owner")
+    try:
+        item = api.data("session.prompt", sessionID=target,
+                        body={"text": PREFIX + message, "delivery": mode})
+    except APIError as exc:
+        raise APIError(
+            f"{exc}; admission unknown, inspect the inbox before resending"
+        ) from exc
+    return item["id"]
+
+
 def send(api, args):
     if args.check:
         if args.message is not None or args.delivery:
             raise ValueError("--check takes a receipt ID, not a new message or --steer/--queue")
         receipt = args.check
     else:
-        if not args.message or not args.message.strip():
-            raise ValueError("send needs a nonempty message")
-        # Resolve the exact owner before admitting an input. No title matching.
-        info = api.data("session.get", sessionID=args.target)
-        if info["time"].get("archived"):
-            raise ValueError("target is archived; select the current owner")
-        try:
-            item = api.call(
-                "session.prompt", sessionID=args.target,
-                body={
-                    "text": PREFIX + args.message,
-                    "delivery": args.delivery or "queue",
-                },
-            )["data"]
-        except APIError as exc:
-            raise APIError(
-                f"{exc}; admission unknown, inspect the inbox before resending"
-            ) from exc
-        receipt = item["id"]
+        receipt = submit(api, args.target, args.message, args.delivery or "queue")
         print(f"accepted  {args.target}  receipt {receipt}", flush=True)
     # An accepted API request is not proof the worker has received it.
     try:

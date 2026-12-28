@@ -464,7 +464,7 @@ def owns(project_path: str, note_path: str) -> bool:
     return note_path == project_path or note_path.startswith(project_path + "/")
 
 
-def discover(root: Path, notes: list[Note], today: date, owner: str) -> list[Project]:
+def discover(root: Path, notes: list[Note], today: date, owner: str, *, history: bool = True) -> list[Project]:
     area = root / "Areas/Projects"
     candidates = [
         path for path in sorted(area.iterdir()) if not path.name.startswith(".")
@@ -493,7 +493,7 @@ def discover(root: Path, notes: list[Note], today: date, owner: str) -> list[Pro
         opened = [task for task in tasks if not task.completed]
         counts = Counts(*(sum(task.bucket == bucket for task in opened) for bucket in BUCKETS))
         touched = max((note.touched for note in children if note.touched), default=None)
-        if touched is None:
+        if history and touched is None:
             touched = git_touched(root, path, today)
         tracked = parse_date(metadata.tracked)
         status = metadata.status.casefold()
@@ -522,12 +522,12 @@ def project_key(value: str) -> str:
     return re.sub(r"[\s-]+", "", value.casefold())
 
 
-def resolve_project(projects: list[Project], query: str) -> Project:
+def resolve_project(projects: list[Project], query: str, *, exact_only: bool = False) -> Project:
     name = project_key(query)
     exact = [project for project in projects if name in [
         project_key(value) for value in [project.name, Path(project.path).name, *project.aliases]
     ]]
-    matches = exact or [project for project in projects if name and any(
+    matches = exact or [project for project in projects if not exact_only and name and any(
         name in project_key(value) for value in [project.name, *project.aliases]
     )]
     if len(matches) == 1:
@@ -1499,16 +1499,21 @@ def render_json(value: object) -> str:
     return json.dumps(value, default=str, ensure_ascii=False, indent=2)
 
 
-def path_area(projects: list[Project], value: str) -> Optional[str]:
+def path_project(projects: list[Project], value: str) -> Optional[Project]:
     path = Path(os.path.abspath(Path(value).expanduser()))
     for candidate in (path, *path.parents):
         matches = [project for project in projects
                     if project_key(candidate.name) in {project_key(name) for name in (project.name, *project.aliases)}]
         if len(matches) == 1:
-            return matches[0].area
+            return matches[0]
         if matches:
             return None
     return None
+
+
+def path_area(projects: list[Project], value: str) -> Optional[str]:
+    project = path_project(projects, value)
+    return project.area if project else None
 
 
 class VaultParser(argparse.ArgumentParser):

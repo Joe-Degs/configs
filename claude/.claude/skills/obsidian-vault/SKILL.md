@@ -7,6 +7,19 @@ description: Use for Obsidian and vault requests, including "what's left", "what
 
 Read the vault's `AGENTS.md` for placement and note-protection rules. Use `OBSIDIAN_VAULT_PATH` for the vault and `DOTFILES_PATH` for configs. `{baseDir}/scripts/vault.py --help` explains the live tool.
 
+## Everyday project commands
+
+Use `vt add garden next "buy seeds"`, `vt move garden "buy seeds" later` or `vt done garden "buy seeds"`. The underlying `project-task.sh` accepts a project name or alias as well as a note path. `vt sync` runs the guarded Obsidian sync separately.
+
+For `vt log garden "entry"` and `vt log garden:assign "entry"`, set destinations in the project main note's frontmatter:
+
+```yaml
+log: "Journal.md#Daily"
+log-assign: "Team.md#Assignments"
+```
+
+Paths are relative to the project folder. Headings must match exactly once outside code fences. Use `--heading "Title"` for a different section or `--new-heading "Title"` to start one. See `vt help --all`.
+
 ## Live answers
 
 | Request | Run |
@@ -46,7 +59,7 @@ Read the matching command in `$DOTFILES_PATH/claude/.claude/commands/` and follo
 | publish a note as a gist | `/gist` |
 | sync vault or configs | `/sync obsidian`, `/sync configs` |
 
-For project tasks, first resolve the project with `vault.py project`, then use an existing note, never a directory. Prefix work captures with the project name and a colon. Plan requests use normal planning, with durable notes in the project's folder.
+For project tasks, use the project name for its main note or an existing note path for a supporting note. Prefix work captures with the project name and a colon. Plan requests use normal planning, with durable notes in the project's folder.
 
 ## Capture scripts
 
