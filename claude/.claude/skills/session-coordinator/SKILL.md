@@ -1,15 +1,17 @@
 ---
 name: session-coordinator
-description: Use when the user asks to coordinate Claude or OpenCode workers, start an implementation worker, check other sessions, review progress against an agreed scope, or hand work between sessions. Supports discovery, scoped worker setup, change-driven watching, verified guidance delivery, and evidence-based handoffs across projects.
+description: Use when the user asks to coordinate Claude or OpenCode workers, start an implementation worker, check other sessions, review progress, or hand work between sessions. Covers company mode, idle assignments, quiet-time checks, change-driven watching and verified delivery.
 ---
 
 # Session coordinator
 
-Check what other sessions are doing against what the user approved, report it, and steer only when told to. Reading is free; starting a worker or writing into another session needs the user's go-ahead. Use the project's instructions for tickets, branches, tests, publication, and host access.
+Start read-only. Assigning work or messaging a worker needs the user's go-ahead or a standing brief that records scope, limits and a stop condition. A pause, veto or new priority overrides it. Follow the project's rules for tests, publication and access.
 
 Keep one controlling coordinator for a piece of work, whichever tool it uses. A Claude coordinator can manage OpenCode workers through the API; an OpenCode coordinator can manage Claude workers through herdr. The worker's tool does not change its scope or permissions.
 
-## Everyday OpenCode commands
+## Everyday commands
+
+Find notes where the user points in conversation or a line in `CLAUDE.md` or `AGENTS.md`. Read ordinary Markdown: `- [ ]` tasks, next, blocked and later headings, dates and decisions. Compare with `git log`. The user can change defaults by telling you. `vt` and `vault.py` are optional.
 
 Run `coord status` from the project checkout. When there is no local roster, `coord` uses the only roster in the vault. If several exist, choose one with `coord --project NAME status`. An explicit project never falls back.
 
@@ -18,6 +20,17 @@ Keep the private roster in the vault project's main note (`index.md`, or `projec
 Run `coord watch` as one tracked background task. It exits after printing one line per changed worker. `coord watch design api` selects a subset. `coord read design` prints the last completed handback, which can predate current work. Check `coord status design` and `coord recent design` for newer activity.
 
 With authorization, use `coord send design "new task"` or `coord steer design "correction"`. Run `coord check` on the sending machine to verify outstanding receipts, including multiple sends per worker. Exit 2 means still pending. Never resend on an uncertain receipt. `coord help --all` lists the underlying scripts.
+
+If your notes use them, these shortcuts take a project name or alias. Check the existing log destinations first. Sync only with permission.
+
+```sh
+vt log garden "decision, evidence, next owner"
+vt log garden:assign "design: task, why now, finish line"
+vt add garden next "preview the planting plan"
+vt move garden "preview the planting plan" blocked
+vt done garden "preview the planting plan"
+vt sync
+```
 
 ## Find the sessions
 
@@ -36,18 +49,53 @@ For OpenCode API commands and delivery details, read [references/opencode.md](re
 
 Read the session's own conversation for what the user asked for and agreed to. The newest decision wins over older ones. If the scope is still unclear, ask the user one question before judging the work.
 
+## Company mode
+
+Opt in per project. Run the idle pass after each handback. Follow the full [company mode loop](references/company-mode.md) for routing, decisions and review.
+
+1. Check the roster, watcher, status and receipts. Review handbacks first. A job, queue, approval, question, unresolved failure or uncertain receipt ties up its owner.
+2. Search notes for deferrals, vetoes and newer priorities before picking useful backlog work. It must fit the idle owner and need neither the user nor a busy resource.
+3. Check current sources, ownership and scope. Log each assignment and why, verify delivery and show it in the next reply. Leave spare capacity idle.
+
+## Quiet time and backoff
+
+Replace fixed hourly prompts with one tracked `coord quiet --wait --skip <pane>` after review. `coord quiet` shows status. Without a roster use `{baseDir}/scripts/quiet.py wait --once --session <id>` (repeat `--session` for more owners). A hub can wait once across projects and route work through each project's coordinator.
+
+The waiter samples locally every few minutes without a model turn. Wake only
+after a full interval with no user message in any session, idle workers with
+no pending handbacks or receipts, and low five-minute load (below half the CPU
+count) with no working agent pane. Skip only the coordinator's own pane.
+Start at 1 h. After six quiet passes double each time (2 h, 4 h, 8 h, up to 24 h).
+Any user message, handback or new task resets to 1 h. Stop and re-arm with
+`--reset` after reviewing a handback or adding a task. Never log or report no change.
+
+On a quiet wake, recheck the brief and work down this list:
+
+1. Run the idle pass for eligible backlog work, including the decision search.
+2. If dry, pick a bounded reliability check, tests, interface fuzzing, performance
+   measurement or security review. Report findings only. Nothing public or
+   irreversible changes. Fixes wait for the user.
+3. Look for stalled projects: open next tasks or parked sessions with no recent
+   activity. Give each one line on what blocked it and whether it can start now.
+
+## Notify
+
+Use a push tool if available. Claude Code's `PushNotification` reaches the phone when Remote Control is connected. Send one line under 200 characters only when quiet-time work starts (what, why, “reply stop to cancel”), a result is ready or something needs the user. Without push, put those lines at the top of the next reply. Never notify for no change.
+
 ## Set up an implementation worker
 
 Follow this sequence when the user asks to delegate implementation:
 
 1. Read the approved task or ticket and its finish line. Show the interface or design for agreement when the project requires it.
-2. Give the worker its own branch and worktree. Check for existing work before creating either; never change another worker's checkout.
+2. Give the worker its own branch and worktree unless history is sync-only. Check for existing work first. Never change another worker's checkout.
 3. Create or choose a named session in that worktree. For OpenCode, use the creation recipe in [references/opencode.md](references/opencode.md). Use the configured agent/model unless the user specifies one.
 4. Seed it with the task, finish line, sources, boundaries, allowed checks, and expected handoff. Use [references/worker-brief.md](references/worker-brief.md).
 5. Record its exact ID and verify the seed was delivered. Watch only the enrolled owners, excluding the coordinator and historical sessions.
 6. Review the handoff against the diff and completed check receipts. A successful agent turn is not proof the task's finish line is met.
 7. Present the results and proposed next action. Keep any publication, deployment, merge, full-suite, or host approvals separate as the project requires.
-8. Once the work is accepted or handed off, retire the watch target. Remove its worktree only under the project's cleanup rules and after accounting for uncommitted or unpushed work.
+8. The project can keep standing workers per area. Default to per-task workers. On merge or handoff retire the watch target, remove the task worktree and archive its session the same day unless you record a reason to keep it. Protect uncommitted and unpushed work and follow cleanup permissions.
+
+For sync-only history (notes or dotfiles), workers edit the live checkout and never commit. The coordinator reviews the working tree and uses the user's sync command with approval. Before a public push, privacy-check the whole destination repo, including existing files, not just the diff.
 
 Keep implementation with its owner. Route dependencies through the coordinator; don't broadcast instructions to every worker or let two workers own the same test host or checkout. While a worker's own background job runs, it may continue independent work already within its approved scope.
 
@@ -64,9 +112,20 @@ Stay read-only here. Don't run commands that change the repo or the session. An 
 
 Preserve original failures and distinguish them from corrected retests. Keep fixture/setup, product assertion, review-driver, interruption, and missing-evidence failures separate. Record exact source and artifact provenance where it matters; don't transfer qualification to a different build. An empty log or missing cleanup receipt is an evidence gap, not success.
 
+## Apply the operator test
+
+If a routine takes a manual sequence twice, propose one documented command.
+Try the documented route within scope and show the real output, including recovery.
+
 ## Report
 
 Lead with the verdict (on course, drifted, blocked, or done), then the evidence, then what you didn't check. Keep it short.
+
+Show the diff, actual output or an approved screenshot. Separate offline from
+live results. Ask at most one question. Leave taste, conflicting priorities and
+dropped goals to the user. Get explicit approval for new dependencies (including
+system libraries and ctypes), privileged actions, disruptive tests, occupied
+devices and access to or disclosure of private data.
 
 ```
 on course, mostly. The API migration session moved 4 of 6 handlers to the new client.
@@ -75,9 +134,9 @@ on course, mostly. The API migration session moved 4 of 6 handlers to the new cl
 - not checked: the two remaining handlers, CI
 ```
 
-## Steer, only when told
+## Send within the approved scope
 
-Send a message only after the user says to, and show them the exact text you sent.
+Show the exact brief or correction in the next reply. Ask before going outside the approved scope.
 
 Choose how the message joins the worker's work. The choice does not depend on the backend:
 
@@ -100,9 +159,19 @@ If authorized to recover a stall, send one narrow nudge. Escalate an unanswered 
 
 After each meaningful check, note the selected owners, last message or receipt IDs, verdict, evidence, remaining decision, and next action in the conversation or the project's established record. Keep project-specific session IDs and paths there, not in this generic skill.
 
+## Close the right task
+
+Reread the owner and finish line. A PR listing a pending live check hasn't
+passed it. Search for a distinctive phrase and confirm exactly one intended
+open task before closing it. Verify the checkbox and section afterward.
+Test write commands only in a throwaway vault with isolated state.
+
 ## Watch for changes
 
-When asked to watch, use a background one-shot watcher:
+Use `run_in_background` or the harness equivalent. Save the task ID and use
+`TaskStop` by ID. Confirm exit before replacing a waiter. Never use `&`,
+`disown` or `pkill` by pattern. A child can keep the lock. One waiter per lock.
+Use these one-shot watchers in place of `coord watch` where appropriate:
 
 ```sh
 # Claude panes

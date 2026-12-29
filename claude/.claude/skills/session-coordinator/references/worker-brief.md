@@ -9,8 +9,8 @@ Task: <ticket/link or approved task, with its origin>
 Done when: <observable finish line>
 Owner: <human-readable worker label>
 Coordinator: <label and tool>
-Working directory: <assigned worktree>
-Branch/base: <assigned branch and verified base>
+Working directory: <assigned worktree or live sync-only checkout>
+Branch/base: <assigned branch and verified base, or sync-only>
 
 Read first:
 <project instructions, current plan, relevant source and evidence>
@@ -23,8 +23,14 @@ Authority:
 <approved local checks and implementation decisions>
 <actions that need another decision, following project rules>
 <host/lab ownership and exact approved runs, if relevant>
+No new dependencies without explicit approval, including system libraries and ctypes.
+In a sync-only repo, do not commit, stage, stash, branch or push. Hand back the working tree.
+Keep tests outside public repos. Use isolated fixtures and temporary state.
+Quiet-time work is report-only. No fixes, public responses or irreversible changes.
 
 Execution:
+If the brief calls for a design checkpoint, it is a hard stop. Send the design,
+end the turn and wait for approval before implementation.
 Diagnose the cause before changing behavior. Keep to the agreed scope.
 Use the project's style and required checks. Keep implementation details
 behind its agreed operator interface. Preserve failures and retest receipts.

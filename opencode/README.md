@@ -16,16 +16,16 @@ to `~/.config/opencode`.
 ## create a profile launcher
 
 ```bash
-./opencode/scripts/setup-profile.sh golly
+./opencode/scripts/setup-profile.sh work
 ```
 
-This creates `~/.local/bin/oc-golly`.
+This creates `~/.local/bin/oc-work`.
 
 ## use the profile
 
 ```bash
-oc-golly
-oc-golly providers login --provider openai
+oc-work
+oc-work providers login --provider openai
 ```
 
 Each profile gets isolated data at:

@@ -46,8 +46,8 @@ changing the adapter. Don't guess request shapes.
 
 ## Create a worker after approval
 
-First create its branch and worktree using the project's conventions. Then create a
-session in that exact directory:
+Use the live checkout for sync-only history. Otherwise create a branch and
+worktree using the project's conventions. Create a session in that exact directory:
 
 ```sh
 opencode api session.create --data '{

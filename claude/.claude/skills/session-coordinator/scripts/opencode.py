@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """OpenCode adapter for the coordinator's status, watch and send commands."""
 
+from __future__ import annotations
+
 import argparse
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
@@ -12,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from typing import Iterator
 
 
 PREFIX = "Coordinator guidance (authorized by the user): "
@@ -60,23 +64,25 @@ def within(directory, prefix):
     return directory == prefix or prefix in directory.parents
 
 
-def discover(api, cwd):
-    cursor = None
+def rows(api: API, operation: str, **params: str | int) -> Iterator[dict]:
     visited = set()
     while True:
-        params = {"archived": "false"}
-        if cursor:
-            params["cursor"] = cursor
-        page = api.call("session.list", **params)
-        for info in page["data"]:
-            if within(info["location"]["directory"], cwd):
-                yield info
+        page = api.call(operation, **params)
+        yield from page["data"]
         cursor = (page.get("cursor") or {}).get("next")
         if not cursor:
             return
         if cursor in visited:
-            raise APIError("session.list: repeated pagination cursor")
+            raise APIError(f"{operation}: repeated pagination cursor")
         visited.add(cursor)
+        params.pop("order", None)
+        params["cursor"] = cursor
+
+
+def discover(api, cwd):
+    for info in rows(api, "session.list", archived="false"):
+        if within(info["location"]["directory"], cwd):
+            yield info
 
 
 def latest(api, session_id, kind):
@@ -243,6 +249,17 @@ def watch(api, args):
                           check=args.check, once=args.once, interval=args.interval)
 
 
+@contextmanager
+def watch_lock(path: Path) -> Iterator[None]:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_suffix(path.suffix + ".lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise ValueError("a watcher already owns this state file") from exc
+        yield
+
+
 def watch_sessions(api, sessions, *, state=None, check=False, once=True, interval=10, render=None):
     if not sessions:
         raise ValueError("watch needs at least one selected --session after --skip")
@@ -253,12 +270,7 @@ def watch_sessions(api, sessions, *, state=None, check=False, once=True, interva
     path = Path(state).expanduser() if state else (
         root / "session-coordinator" / f"opencode-{key}.json"
     )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.with_suffix(path.suffix + ".lock").open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
-            raise ValueError("a watcher already owns this state file") from exc
+    with watch_lock(path):
         saved = json.loads(path.read_text()) if path.exists() else {}
         if saved and saved.get("identity") != identity:
             raise ValueError("state file belongs to another launcher or worker set")

@@ -8,20 +8,20 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 from typing import Iterator
 
 import opencode as oc
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "obsidian-vault/scripts"))
-from project_cli import project_index, vault_root
-from vault import HEADING, path_project, resolve_project, visible_lines
 
 
 HELP = """Coordinate workers on this project.
 
   coord status [WORKER ...]   Show workers and what needs attention.
   coord watch [WORKER ...]    Wait for changes. Print one line per changed worker and exit.
+  coord quiet [WORKER ...]    Show user, worker and load signals. Add --wait to wake once.
   coord read WORKER           Print only the last completed handback.
   coord recent WORKER         Show recent messages and activity.
   coord send WORKER "text"    Queue a new assignment.
@@ -33,6 +33,8 @@ Type coord help --all for project selection and plumbing."""
 DETAILS = """
   coord --project NAME status    Select a vault project outside its checkout.
   coord watch design api         Watch just these two workers.
+  coord quiet --wait --skip PANE Wait for quiet, excluding the coordinator pane.
+  coord quiet --help             Show backoff, reset and session options.
 
 Put a table starting with Label | Session under ## Workers in the project's
 main note (index.md, otherwise project-overview.md).
@@ -51,6 +53,8 @@ def workers_heading(match: re.Match[str]) -> bool:
 
 
 def roster(text: str) -> dict[str, str]:
+    from vault import HEADING, visible_lines
+
     workers: dict[str, str] = {}
     seen = inside = header = False
     for _, line in visible_lines(text):
@@ -83,6 +87,9 @@ def roster(text: str) -> dict[str, str]:
 
 
 def project_roster(root: Path, name: str | None) -> dict[str, str]:
+    from project_cli import project_index
+    from vault import HEADING, path_project, resolve_project, visible_lines
+
     projects, notes = project_index(root)
     current = (resolve_project(projects, name, exact_only=True) if name is not None
                else path_project(projects, os.getcwd()))
@@ -125,19 +132,14 @@ def select(workers: dict[str, str], names: list[str]) -> dict[str, str]:
 
 
 def assistants(api: oc.API, session: str) -> Iterator[dict]:
-    visited = set()
-    position = {"order": "desc"}
-    while True:
-        page = api.call("session.message.list", sessionID=session, type="assistant",
-                        limit=20, **position)
-        yield from page["data"]
-        cursor = (page.get("cursor") or {}).get("next")
-        if not cursor or not page["data"]:
-            return
-        if cursor in visited:
-            raise oc.APIError("repeated message cursor")
-        visited.add(cursor)
-        position = {"cursor": cursor}
+    return oc.rows(api, "session.message.list", sessionID=session, type="assistant",
+                   limit=20, order="desc")
+
+
+def project_workers(project: str | None, names: list[str]) -> dict[str, str]:
+    from project_cli import vault_root
+
+    return select(project_roster(vault_root(), project), names)
 
 
 def handback(messages: Iterator[dict]) -> str:
@@ -188,13 +190,22 @@ def watch_line(label: str, snap: dict, reasons: list[str]) -> str:
     return line
 
 
-def receipt_dir(executable: str, session: str) -> Path:
-    launcher = os.path.abspath(shutil.which(executable) or executable)
-    key = hashlib.sha256(f"{launcher}\0{session}".encode()).hexdigest()
+def state_dir() -> Path:
     root = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
     if not root.is_absolute():
         raise ValueError("XDG_STATE_HOME must be absolute")
-    return root / "session-coordinator/receipts" / key
+    return root / "session-coordinator"
+
+
+def receipt_dir(executable: str, session: str) -> Path:
+    launcher = os.path.abspath(shutil.which(executable) or executable)
+    key = hashlib.sha256(f"{launcher}\0{session}".encode()).hexdigest()
+    return state_dir() / "receipts" / key
+
+
+def launcher() -> str | None:
+    return (os.environ.get("OPENCODE_BIN") or shutil.which("opencode")
+            or shutil.which(str(Path.home() / ".opencode/bin/opencode")))
 
 
 def check_receipts(api: oc.API, label: str, session: str, paths: list[Path]) -> int:
@@ -258,6 +269,8 @@ def run(api: oc.API, workers: dict[str, str], command: str, message: str) -> int
 
 
 def main(args: list[str]) -> int:
+    import quiet
+
     if not args or args[0] in ("help", "--help", "-h"):
         print(HELP)
         if "--all" in args:
@@ -266,6 +279,9 @@ def main(args: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="coord")
     parser.add_argument("--project")
     commands = parser.add_subparsers(dest="command", required=True)
+    quiet_parser = commands.add_parser("quiet")
+    quiet_parser.add_argument("--wait", action="store_true", help="wait for one quiet interval")
+    quiet.add_options(quiet_parser)
     for name in ("status", "watch", "check", "read", "recent", "send", "steer"):
         child = commands.add_parser(name)
         child.add_argument("workers", nargs="*" if name in ("status", "watch", "check") else 1)
@@ -273,12 +289,12 @@ def main(args: list[str]) -> int:
             child.add_argument("message")
     options = parser.parse_args(args)
     try:
-        root = vault_root()
-        workers = select(project_roster(root, options.project), options.workers)
-        executable = (os.environ.get("OPENCODE_BIN") or shutil.which("opencode")
-                      or str(Path.home() / ".opencode/bin/opencode"))
+        if options.command == "quiet":
+            return quiet.run(options)
+        workers = project_workers(options.project, options.workers)
+        executable = launcher() or "opencode"
         return run(oc.API(executable), workers, options.command, getattr(options, "message", ""))
-    except (oc.APIError, OSError, ValueError) as exc:
+    except (oc.APIError, OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         print(f"coord: {exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

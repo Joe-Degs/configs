@@ -108,7 +108,7 @@ ln -s ~/.dotfiles/opencode/.config/opencode/agents ~/.config/opencode/agents
 Create a new isolated OpenCode profile launcher:
 
 ```bash
-./opencode/scripts/setup-profile.sh golly
+./opencode/scripts/setup-profile.sh work
 ```
 
 ```bash
