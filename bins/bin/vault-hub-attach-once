@@ -1,0 +1,31 @@
+#!/bin/bash
+# Usage: vault-hub-attach-once [herdr global options]
+#
+# herdr resumes the agents in restored panes only once a client attaches and supplies
+# terminal context. At boot nobody is attached, so this attaches a throwaway client in a
+# pseudo-terminal for a few seconds. Runs from herdr-vault.service ExecStartPost, before
+# vault-hub-ensure-pane. Options such as --session NAME pass through to herdr.
+
+set -euo pipefail
+
+HERDR="$HOME/.local/bin/herdr"
+SERVER_TIMEOUT=30
+ATTACH_SECONDS=15
+
+die() { echo "vault-hub-attach-once: $*" >&2; exit 1; }
+
+command -v script >/dev/null || die "script not found (util-linux-script)"
+[[ -x "$HERDR" ]] || die "herdr not found at $HERDR"
+
+waited=0
+until "$HERDR" "$@" status 2>/dev/null | grep -q "status: running"; do
+  (( waited >= SERVER_TIMEOUT )) && die "herdr server did not come up within ${SERVER_TIMEOUT}s"
+  waited=$(( waited + 1 ))
+  sleep 1
+done
+
+client=$(printf '%q ' "$HERDR" "$@")
+status=0
+timeout "$ATTACH_SECONDS" script -qfec "stty rows 50 cols 200; exec $client" /dev/null >/dev/null || status=$?
+(( status == 0 || status == 124 )) || die "client exited with status $status"
+echo "vault-hub-attach-once: attached for ${ATTACH_SECONDS}s"

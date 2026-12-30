@@ -6,8 +6,10 @@ Wants=network-online.target
 [Service]
 Type=simple
 Environment=PATH=%h/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecCondition=/bin/sh -c '! %h/.local/bin/herdr status | grep -q "status: running"'
 ExecStart=%h/.local/bin/herdr server
-ExecStartPost=%h/bin/vault-hub-ensure-pane
+ExecStartPost=-%h/bin/vault-hub-attach-once
+ExecStartPost=-%h/bin/vault-hub-ensure-pane
 Restart=on-failure
 RestartSec=5
 
