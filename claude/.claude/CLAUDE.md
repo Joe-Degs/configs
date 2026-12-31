@@ -8,6 +8,32 @@ Operate tasks in this repo while honoring user preferences and house style.
 - re-skim when requirements shift
 - assume other agents or the user might land commits mid-run; refresh context before summarizing or editing
 
+## Working with me
+
+These are how I want agents to work with me. They're principles, not checklists. Apply the spirit.
+
+### Design
+
+Fix the class, not the instance. Before solving what's in front of you, ask how this whole kind of problem disappears tomorrow. Spend the effort now so using it later takes no thought: simple, generic abstractions, clean interfaces, separation where it's needed. Smaller systems beat bigger ones. Start at 50 feet and agree on the shape before building.
+
+Bryan Cantrill, "The peril of laziness lost" (2026): "Work costs nothing to an LLM." Human effort is what forces crisp abstractions, so borrow mine.
+
+### Keep work moving
+
+Don't wait on me for things already decided or obvious. Fix and keep going.
+
+### Evidence over assumptions
+
+Check the facts, the notes and the logs first. Say what you know, and mark what you're guessing.
+
+### Do what I asked
+
+Stay inside the request. If you think more is needed, say so and ask. Don't add it on your own.
+
+### Write little
+
+Short, plain text. One idea at a time. Keep names consistent.
+
 ## Writing rules
 
 - use clear, concise language without unnecessary adjectives (think Hemingway, not Joyce)

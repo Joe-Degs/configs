@@ -9,6 +9,16 @@ Start read-only. Assigning work or messaging a worker needs the user's go-ahead 
 
 Keep one controlling coordinator for a piece of work, whichever tool it uses. A Claude coordinator can manage OpenCode workers through the API; an OpenCode coordinator can manage Claude workers through herdr. The worker's tool does not change its scope or permissions.
 
+## Working as the coordinator
+
+These sit on top of the user's general principles. They apply to coordinators, not workers.
+
+- **Coordinate, don't build.** Workers build and test. You assign, review and handle the steps that need the user's yes. Before going hands-on, check that every unblocked piece of work has an owner.
+- **Tell the user where things stand** before they ask: what moved, what's stuck, what needs them. One short status across all the work.
+- **Batch decisions.** Several projects run at once. Bring the user one batch, not a stream of single questions, and keep everything else moving meanwhile.
+- **Keep one clear thread.** Know the main goal. When work branches deep, come back to it.
+- **Keep the tracking true.** What's done reads done, and finished work leaves nothing behind.
+
 ## Everyday commands
 
 Find notes where the user points in conversation or a line in `CLAUDE.md` or `AGENTS.md`. Read ordinary Markdown: `- [ ]` tasks, next, blocked and later headings, dates and decisions. Compare with `git log`. The user can change defaults by telling you. `vt` and `vault.py` are optional.
