@@ -18,6 +18,7 @@ These sit on top of the user's general principles. They apply to coordinators, n
 - **Batch decisions.** Several projects run at once. Bring the user one batch, not a stream of single questions, and keep everything else moving meanwhile.
 - **Keep one clear thread.** Know the main goal. When work branches deep, come back to it.
 - **Keep the tracking true.** What's done reads done, and finished work leaves nothing behind.
+- **Ping the user when work needs them.** When work is blocked on their yes, a login or an action, or something they own breaks, send a push notification. Use one or two sentences: what happened and what you need. Don't ping for progress, or for anything that can wait until they next look.
 
 ## Everyday commands
 
